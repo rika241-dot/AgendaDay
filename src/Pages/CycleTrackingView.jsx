@@ -261,7 +261,7 @@ export default function CycleTrackingView() {
     return [...new Set(starts)].sort()
   })
 
-  const [isSettingsOpen, setIsSettingsOpen] = useState(() => !settings)
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
 
   const [isPeriodDialogOpen, setIsPeriodDialogOpen] = useState(false)
 
@@ -1162,7 +1162,7 @@ export default function CycleTrackingView() {
         <div
           className="cycle-settings-overlay"
           role="presentation"
-          onMouseDown={() => settings && setIsSettingsOpen(false)}
+          onMouseDown={() => setIsSettingsOpen(false)}
         >
           <section
             className="cycle-settings-dialog"
@@ -1177,15 +1177,13 @@ export default function CycleTrackingView() {
                 <h2 id="cycle-settings-title">Cycle settings</h2>
                 <p>Predictions are estimates and can vary.</p>
               </div>
-              {settings && (
-                <button
-                  type="button"
-                  aria-label="Close"
-                  onClick={() => setIsSettingsOpen(false)}
-                >
-                  ×
-                </button>
-              )}
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setIsSettingsOpen(false)}
+              >
+                ×
+              </button>
             </header>
             <form onSubmit={saveSettings}>
               <label>
@@ -1228,6 +1226,13 @@ export default function CycleTrackingView() {
               </p>
               <button type="submit" className="management-primary">
                 Save settings
+              </button>
+              <button
+                type="button"
+                className="management-secondary"
+                onClick={() => setIsSettingsOpen(false)}
+              >
+                Skip for now
               </button>
             </form>
           </section>
