@@ -4,6 +4,7 @@ import CycleTrackingView from "./Pages/CycleTrackingView.jsx"
 import ServicesView from "./Pages/ServicesView.jsx"
 import SettingsView, {
   accentColors,
+  languageOptions,
   themeOptions,
 } from "./Pages/SettingsView.jsx"
 import StatsView from "./Pages/StatsView.jsx"
@@ -410,6 +411,11 @@ function OverviewView({
 
 export default function App() {
   const [active, setActive] = useState("Calendar")
+  const [language, setLanguage] = useState(() =>
+    loadStoredValue("agendaday-language", "en", (value) =>
+      languageOptions.some((option) => option.id === value),
+    ),
+  )
   const [view, setView] = useState(() =>
     loadStoredValue("agendaday-calendar-view", "Week", (value) =>
       ["Day", "Week", "Month"].includes(value),
@@ -469,6 +475,15 @@ export default function App() {
     const timeout = setTimeout(() => setNotice(""), 3000)
     return () => clearTimeout(timeout)
   }, [notice])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("agendaday-language", JSON.stringify(language))
+    } catch (error) {
+      console.error("Could not save the language preference.", error)
+      setNotice("Could not save your language preference on this device.")
+    }
+  }, [language])
 
   useEffect(() => {
     try {
@@ -866,6 +881,8 @@ export default function App() {
             <StatsView appointments={appointments} />
           ) : active === "Settings" ? (
             <SettingsView
+              language={language}
+              onLanguageChange={setLanguage}
               profileName={profileName}
               onProfileNameChange={setProfileName}
               calendarView={view}

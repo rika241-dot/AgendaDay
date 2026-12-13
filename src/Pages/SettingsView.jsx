@@ -18,6 +18,19 @@ export const accentColors = [
   { id: "berry", label: "Berry", value: "#9b3d76" },
 ]
 
+export const languageOptions = [
+  { id: "en", label: "English" },
+  { id: "fr", label: "Français" },
+  { id: "es", label: "Español" },
+  { id: "pt", label: "Português" },
+  { id: "de", label: "Deutsch" },
+  { id: "ar", label: "العربية" },
+  { id: "zh", label: "中文" },
+  { id: "hi", label: "हिन्दी" },
+  { id: "fi", label: "Suomi" },
+  { id: "da", label: "Dansk" },
+]
+
 function hueToHex(hue) {
   const saturation = 0.72
   const lightness = 0.42
@@ -98,6 +111,10 @@ export default function SettingsView({
 
   onAccentColorChange,
 
+  language,
+
+  onLanguageChange,
+
   notificationPermission,
 
   onRequestNotifications,
@@ -114,6 +131,29 @@ export default function SettingsView({
       </header>
 
       <div className="settings-grid">
+        <section className="management-card settings-card">
+          <div className="settings-card-heading">
+            <h2>Language</h2>
+            <p>Choose your preferred language for AgendaDay.</p>
+          </div>
+          <label className="settings-field">
+            <span>Application language</span>
+            <select
+              value={language}
+              onChange={(event) => onLanguageChange(event.target.value)}
+            >
+              {languageOptions.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <small className="settings-help">
+            Your choice is saved automatically on this device.
+          </small>
+        </section>
+
         <section className="management-card settings-card">
           <div className="settings-card-heading">
             <h2>Profile</h2>
