@@ -8,6 +8,7 @@ import SettingsView, {
   themeOptions,
 } from "./Pages/SettingsView.jsx"
 import StatsView from "./Pages/StatsView.jsx"
+import { localeFor, translate } from "./i18n.js"
 
 const paths = {
   calendar: (
@@ -183,7 +184,9 @@ function OverviewView({
   onEditAppointment,
   onOpenCalendar,
   onOpenStatistics,
+  language,
 }) {
+  const t = (text) => translate(text, language)
   const today = new Date()
   const todayKey = dateKey(today)
   const currentTime = `${String(today.getHours()).padStart(2, "0")}:${String(today.getMinutes()).padStart(2, "0")}`
@@ -207,7 +210,7 @@ function OverviewView({
     const client = appointment.client?.trim()
     if (client) clients.add(client.toLowerCase())
 
-    const type = appointment.title?.trim() || "Untitled appointment"
+    const type = appointment.title?.trim() || t("Untitled appointment")
     appointmentTypes.set(type, (appointmentTypes.get(type) || 0) + 1)
   })
 
@@ -231,14 +234,14 @@ function OverviewView({
     .slice(0, 5)
   const maxTypeCount = Math.max(1, ...mostCommonTypes.map((item) => item.count))
   const statusLabels = [
-    ["scheduled", "Scheduled"],
-    ["completed", "Service rendered"],
-    ["postponed", "Postponed"],
-    ["cancelled", "Cancelled"],
+    ["scheduled", t("Scheduled")],
+    ["completed", t("Service rendered")],
+    ["postponed", t("Postponed")],
+    ["cancelled", t("Cancelled")],
   ]
   const formatDate = (date) => {
     const [year, month, day] = date.split("-").map(Number)
-    return new Date(year, month - 1, day).toLocaleDateString("en-US", {
+    return new Date(year, month - 1, day).toLocaleDateString(localeFor(language), {
       weekday: "short",
       month: "short",
       day: "numeric",
@@ -250,8 +253,8 @@ function OverviewView({
     <section className="management-page overview-page">
       <header className="management-heading">
         <div>
-          <h1>Overview</h1>
-          <p>Summary of your calendar and all-time activity.</p>
+          <h1>{t("Overview")}</h1>
+          <p>{t("Summary of your calendar and all-time activity.")}</p>
         </div>
         <div className="overview-actions">
           <button
@@ -259,26 +262,26 @@ function OverviewView({
             className="management-secondary"
             onClick={onOpenCalendar}
           >
-            Open calendar
+            {t("Open calendar")}
           </button>
           <button
             type="button"
             className="management-primary"
             onClick={onOpenStatistics}
           >
-            View statistics
+            {t("View statistics")}
           </button>
         </div>
       </header>
 
       <div className="overview-kpis">
         <article className="management-card overview-kpi">
-          <span>Total appointments</span>
+          <span>{t("Total appointments")}</span>
           <strong>{appointments.length}</strong>
-          <small>All recorded appointments</small>
+          <small>{t("All recorded appointments")}</small>
         </article>
         <article className="management-card overview-kpi">
-          <span>Upcoming</span>
+          <span>{t("Upcoming")}</span>
           <strong>
             {
               appointments.filter(
@@ -290,32 +293,32 @@ function OverviewView({
               ).length
             }
           </strong>
-          <small>Not cancelled</small>
+          <small>{t("Not cancelled")}</small>
         </article>
         <article className="management-card overview-kpi">
-          <span>Service rendered</span>
+          <span>{t("Service rendered")}</span>
           <strong>{statuses.completed}</strong>
-          <small>Completed appointments</small>
+          <small>{t("Completed appointments")}</small>
         </article>
         <article className="management-card overview-kpi">
-          <span>Unique clients</span>
+          <span>{t("Unique clients")}</span>
           <strong>{clients.size}</strong>
-          <small>Based on appointment records</small>
+          <small>{t("Based on appointment records")}</small>
         </article>
         <article className="management-card overview-kpi">
-          <span>Time booked</span>
+          <span>{t("Time booked")}</span>
           <strong>
-            {Math.floor(bookedMinutes / 60)}h {bookedMinutes % 60}m
+            {Math.floor(bookedMinutes / 60)}{t("h")} {bookedMinutes % 60}{t("min")}
           </strong>
-          <small>All recorded appointments</small>
+          <small>{t("All recorded appointments")}</small>
         </article>
       </div>
 
       <div className="overview-panels">
         <article className="management-card overview-panel">
-          <h2>Appointment status</h2>
+          <h2>{t("Appointment status")}</h2>
           {appointments.length === 0 ? (
-            <p className="management-empty">No activity recorded yet.</p>
+            <p className="management-empty">{t("No activity recorded yet.")}</p>
           ) : (
             <div className="overview-status-list">
               {statusLabels.map(([status, label]) => (
@@ -336,9 +339,9 @@ function OverviewView({
           )}
         </article>
         <article className="management-card overview-panel">
-          <h2>Most active appointment types</h2>
+          <h2>{t("Most active appointment types")}</h2>
           {mostCommonTypes.length === 0 ? (
-            <p className="management-empty">No activity recorded yet.</p>
+            <p className="management-empty">{t("No activity recorded yet.")}</p>
           ) : (
             <div className="overview-type-list">
               {mostCommonTypes.map((item) => (
@@ -347,7 +350,7 @@ function OverviewView({
                     <strong>{item.name}</strong>
                     <span>
                       {item.count}{" "}
-                      {item.count === 1 ? "appointment" : "appointments"}
+                      {t(item.count === 1 ? "appointment" : "appointments")}
                     </span>
                   </div>
                   <div className="overview-progress">
@@ -367,19 +370,19 @@ function OverviewView({
       <article className="management-card overview-upcoming">
         <header>
           <div>
-            <h2>Upcoming appointments</h2>
-            <p>Your next scheduled activity</p>
+            <h2>{t("Upcoming appointments")}</h2>
+            <p>{t("Your next scheduled activity")}</p>
           </div>
           <button
             type="button"
             className="management-text-button"
             onClick={onOpenCalendar}
           >
-            Calendar
+            {t("Calendar")}
           </button>
         </header>
         {upcomingAppointments.length === 0 ? (
-          <p className="management-empty">No upcoming appointments.</p>
+          <p className="management-empty">{t("No upcoming appointments.")}</p>
         ) : (
           <div className="overview-upcoming-list">
             {upcomingAppointments.map((appointment) => (
@@ -393,12 +396,12 @@ function OverviewView({
                   {formatDate(appointment.date)} · {appointment.time}
                 </span>
                 <strong>{appointment.title}</strong>
-                <span>{appointment.client || "No client"}</span>
+                <span>{appointment.client || t("No client")}</span>
                 <small>
                   {statusLabels.find(
                     ([status]) =>
                       status === (appointment.status ?? "scheduled"),
-                  )?.[1] ?? "Scheduled"}
+                  )?.[1] ?? t("Scheduled")}
                 </small>
               </button>
             ))}
@@ -468,6 +471,7 @@ export default function App() {
   const [newAppointmentClient, setNewAppointmentClient] = useState("")
   const [newAppointmentTitle, setNewAppointmentTitle] = useState("")
   const [newAppointmentTime, setNewAppointmentTime] = useState("09:00")
+  const t = (text) => translate(text, language)
 
   useEffect(() => {
     if (!notice) return
@@ -481,8 +485,13 @@ export default function App() {
       localStorage.setItem("agendaday-language", JSON.stringify(language))
     } catch (error) {
       console.error("Could not save the language preference.", error)
-      setNotice("Could not save your language preference on this device.")
+      setNotice(t("Could not save your language preference on this device."))
     }
+  }, [language])
+
+  useEffect(() => {
+    document.documentElement.lang = language
+    document.documentElement.dir = language === "ar" ? "rtl" : "ltr"
   }, [language])
 
   useEffect(() => {
@@ -490,7 +499,7 @@ export default function App() {
       localStorage.setItem("agendaday-calendar-view", JSON.stringify(view))
     } catch (error) {
       console.error("Could not save the calendar view to local storage.", error)
-      setNotice("Could not save your calendar settings on this device.")
+      setNotice(t("Could not save your calendar settings on this device."))
     }
   }, [view])
 
@@ -509,7 +518,7 @@ export default function App() {
         "Could not save appearance settings to local storage.",
         error,
       )
-      setNotice("Could not save your appearance settings on this device.")
+      setNotice(t("Could not save your appearance settings on this device."))
     }
   }, [theme, accentColor])
 
@@ -521,7 +530,7 @@ export default function App() {
       )
     } catch (error) {
       console.error("Could not save appointments to local storage.", error)
-      setNotice("Could not save appointments on this device.")
+      setNotice(t("Could not save appointments on this device."))
     }
   }, [appointments])
 
@@ -533,7 +542,7 @@ export default function App() {
       )
     } catch (error) {
       console.error("Could not save the profile name to local storage.", error)
-      setNotice("Could not save your profile on this device.")
+      setNotice(t("Could not save your profile on this device."))
     }
   }, [profileName])
 
@@ -561,15 +570,15 @@ export default function App() {
         if (delay < 0 || delay > 2147483647) return null
 
         return setTimeout(() => {
-          new Notification("AgendaDay reminder", {
-            body: `${appointment.title} with ${appointment.client || "client"} at ${appointment.time}`,
+          new Notification(t("AgendaDay reminder"), {
+            body: `${appointment.title} ${t("with")} ${appointment.client || t("client")} ${t("at")} ${appointment.time}`,
           })
         }, delay)
       })
       .filter(Boolean)
 
     return () => timers.forEach((timer) => clearTimeout(timer))
-  }, [appointments, notificationPermission])
+  }, [appointments, notificationPermission, language])
 
   const today = new Date()
   const weekStart = startOfWeek(selectedDate)
@@ -625,24 +634,24 @@ export default function App() {
   )
   const dateLabel =
     view === "Month"
-      ? selectedDate.toLocaleDateString("en-US", {
+      ? selectedDate.toLocaleDateString(localeFor(language), {
           month: "long",
           year: "numeric",
         })
       : view === "Day"
-        ? selectedDate.toLocaleDateString("en-US", {
+        ? selectedDate.toLocaleDateString(localeFor(language), {
             weekday: "long",
             month: "long",
             day: "numeric",
             year: "numeric",
           })
-        : `${weekStart.toLocaleDateString("en-US", { month: "short", day: "numeric" })}–${addDays(weekStart, 6).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
+        : `${weekStart.toLocaleDateString(localeFor(language), { month: "short", day: "numeric" })}–${addDays(weekStart, 6).toLocaleDateString(localeFor(language), { month: "short", day: "numeric", year: "numeric" })}`
   const greeting =
     today.getHours() < 12
-      ? "Good morning"
+      ? t("Good morning")
       : today.getHours() < 18
-        ? "Good afternoon"
-        : "Good evening"
+        ? t("Good afternoon")
+        : t("Good evening")
 
   const navigateDate = (direction) => {
     if (view === "Month") {
@@ -677,7 +686,7 @@ export default function App() {
   const requestNotificationPermission = () => {
     if (typeof Notification === "undefined") {
       setNotificationPermission("unsupported")
-      setNotice("Browser notifications are not supported.")
+      setNotice(t("Browser notifications are not supported."))
       return
     }
 
@@ -685,7 +694,7 @@ export default function App() {
       setNotificationPermission(Notification.permission)
       if (Notification.permission === "denied") {
         setNotice(
-          "Allow notifications in your browser settings to receive reminders.",
+          t("Allow notifications in your browser settings to receive reminders."),
         )
       }
       return
@@ -696,13 +705,13 @@ export default function App() {
         setNotificationPermission(permission)
         if (permission !== "granted") {
           setNotice(
-            "Allow notifications in your browser settings to receive reminders.",
+            t("Allow notifications in your browser settings to receive reminders."),
           )
         }
       })
       .catch((error) => {
         console.error("Could not request notification permission.", error)
-        setNotice("Could not enable browser notifications.")
+        setNotice(t("Could not enable browser notifications."))
       })
   }
 
@@ -731,7 +740,7 @@ export default function App() {
     )
     setSelectedDate(new Date(`${appointment.date}T12:00:00`))
     setNotice(
-      editingAppointment ? "Appointment updated." : "Appointment added.",
+      t(editingAppointment ? "Appointment updated." : "Appointment added."),
     )
     setAppointmentOpen(false)
     setEditingAppointment(null)
@@ -742,7 +751,7 @@ export default function App() {
     setAppointments((current) =>
       current.filter((item) => item.id !== editingAppointment.id),
     )
-    setNotice("Appointment deleted.")
+    setNotice(t("Appointment deleted."))
     setAppointmentOpen(false)
     setEditingAppointment(null)
   }
@@ -777,19 +786,19 @@ export default function App() {
               onClick={() => setProfileOpen(true)}
             >
               <Icon name="users" size={17} />
-              {profileName || "Set up profile"}
+              {profileName || t("Set up profile")}
             </button>
             <button
               className="primary-button"
               onClick={() => openNewAppointment()}
             >
               <Icon name="plus" size={18} />
-              New appointment
+              {t("New appointment")}
             </button>
           </div>
         </header>
-        <nav className="workspace-nav" aria-label="Workspace">
-          <span className="workspace-label">WORKSPACE</span>
+        <nav className="workspace-nav" aria-label={t("Workspace")}>
+          <span className="workspace-label">{t("WORKSPACE")}</span>
           <div className="workspace-links">
             {nav.map(([icon, label]) => (
               <button
@@ -800,7 +809,7 @@ export default function App() {
                 aria-current={active === label ? "page" : undefined}
               >
                 <Icon name={icon} />
-                <span>{label}</span>
+                <span>{t(label)}</span>
                 {label === "Calendar" && <b>{appointments.length}</b>}
               </button>
             ))}
@@ -815,7 +824,7 @@ export default function App() {
               aria-current={active === "Settings" ? "page" : undefined}
             >
               <Icon name="settings" />
-              <span>Settings</span>
+              <span>{t("Settings")}</span>
             </button>
           </div>
           <button
@@ -829,7 +838,7 @@ export default function App() {
             aria-current={active === "Settings" ? "page" : undefined}
           >
             <Icon name="settings" />
-            <span>Settings</span>
+            <span>{t("Settings")}</span>
           </button>
         </nav>
 
@@ -837,6 +846,7 @@ export default function App() {
           {active === "Overview" ? (
             <OverviewView
               appointments={appointments}
+              language={language}
               onEditAppointment={(appointment) => {
                 setEditingAppointment(appointment)
                 setNewAppointmentClient("")
@@ -847,9 +857,10 @@ export default function App() {
               onOpenStatistics={() => setActive("Statistics")}
             />
           ) : active === "Cycle Tracking" ? (
-            <CycleTrackingView />
+            <CycleTrackingView language={language} />
           ) : active === "Clients" ? (
             <ClientsView
+              language={language}
               appointments={appointments}
               setAppointments={setAppointments}
               onManageReminders={() => setRemindersOpen(true)}
@@ -864,6 +875,7 @@ export default function App() {
             />
           ) : active === "Services" ? (
             <ServicesView
+              language={language}
               appointments={appointments}
               setAppointments={setAppointments}
               onManageReminders={() => setRemindersOpen(true)}
@@ -878,7 +890,7 @@ export default function App() {
               }}
             />
           ) : active === "Statistics" ? (
-            <StatsView appointments={appointments} />
+            <StatsView appointments={appointments} language={language} />
           ) : active === "Settings" ? (
             <SettingsView
               language={language}
@@ -905,11 +917,11 @@ export default function App() {
                     onClick={() => setRemindersOpen(true)}
                   >
                     <Icon name="bell" size={16} />
-                    Reminders
+                    {t("Reminders")}
                   </button>
                   <p>
                     {selectedDate
-                      .toLocaleDateString("en-US", {
+                      .toLocaleDateString(localeFor(language), {
                         weekday: "long",
                         month: "long",
                         day: "numeric",
@@ -922,10 +934,10 @@ export default function App() {
                   </h1>
                   <span>
                     {view === "Day"
-                      ? "Here’s your schedule for this day."
+                      ? t("Here’s your schedule for this day.")
                       : view === "Month"
-                        ? "Here’s your schedule for this month."
-                        : "Here’s your schedule for this week."}
+                        ? t("Here’s your schedule for this month.")
+                        : t("Here’s your schedule for this week.")}
                   </span>
                 </div>
                 <div className="date-controls">
@@ -933,17 +945,17 @@ export default function App() {
                     className="today"
                     onClick={() => setSelectedDate(new Date())}
                   >
-                    Today
+                    {t("Today")}
                   </button>
                   <div>
                     <button
-                      aria-label={`Previous ${view.toLowerCase()}`}
+                      aria-label={`${t("Previous")} ${t(view)}`}
                       onClick={() => navigateDate(-1)}
                     >
                       <Icon name="chevron-left" size={17} />
                     </button>
                     <button
-                      aria-label={`Next ${view.toLowerCase()}`}
+                      aria-label={`${t("Next")} ${t(view)}`}
                       onClick={() => navigateDate(1)}
                     >
                       <Icon name="chevron-right" size={17} />
@@ -959,14 +971,14 @@ export default function App() {
                     <Icon name="calendar" />
                   </div>
                   <div>
-                    <span>Appointments</span>
+                    <span>{t("Appointments")}</span>
                     <strong>{visibleAppointments.length}</strong>
                     <small>
                       {view === "Day"
-                        ? "selected day"
+                        ? t("selected day")
                         : view === "Month"
-                          ? "this month"
-                          : "this week"}
+                          ? t("this month")
+                          : t("this week")}
                     </small>
                   </div>
                 </article>
@@ -975,11 +987,11 @@ export default function App() {
                     <Icon name="clock" />
                   </div>
                   <div>
-                    <span>Time booked</span>
+                    <span>{t("Time booked")}</span>
                     <strong>
-                      {Math.floor(bookedMinutes / 60)}h {bookedMinutes % 60}m
+                      {Math.floor(bookedMinutes / 60)}{t("h")} {bookedMinutes % 60}{t("min")}
                     </strong>
-                    <small>based on appointments</small>
+                    <small>{t("based on appointments")}</small>
                   </div>
                 </article>
                 <article>
@@ -987,14 +999,14 @@ export default function App() {
                     <Icon name="users" />
                   </div>
                   <div>
-                    <span>Clients</span>
+                    <span>{t("Clients")}</span>
                     <strong>{uniqueClients}</strong>
                     <small>
                       {view === "Day"
-                        ? "on selected day"
+                        ? t("on selected day")
                         : view === "Month"
-                          ? "this month"
-                          : "this week"}
+                          ? t("this month")
+                          : t("this week")}
                     </small>
                   </div>
                 </article>
@@ -1009,19 +1021,19 @@ export default function App() {
                         className={view === item ? "active" : ""}
                         onClick={() => setView(item)}
                       >
-                        {item}
+                        {t(item)}
                       </button>
                     ))}
                   </div>
                   <div className="legend">
                     <span>
-                      <i className="dot purple-dot"></i>Coaching
+                      <i className="dot purple-dot"></i>{t("Coaching")}
                     </span>
                     <span>
-                      <i className="dot blue-dot"></i>Consultation
+                      <i className="dot blue-dot"></i>{t("Consultation")}
                     </span>
                     <span>
-                      <i className="dot orange-dot"></i>Other
+                      <i className="dot orange-dot"></i>{t("Other")}
                     </span>
                   </div>
                 </div>
@@ -1031,7 +1043,7 @@ export default function App() {
                     {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(
                       (day) => (
                         <div className="month-weekday" key={day}>
-                          {day}
+                          {t(day)}
                         </div>
                       ),
                     )}
@@ -1080,7 +1092,7 @@ export default function App() {
                                 setView("Day")
                               }}
                             >
-                              +{dayAppointments.length - 3} more
+                              +{dayAppointments.length - 3} {t("more")}
                             </button>
                           )}
                         </div>
@@ -1106,7 +1118,7 @@ export default function App() {
                             className={
                               key === dateKey(today) ? "day today-day" : "day"
                             }
-                            aria-label={`Show appointments for ${date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}`}
+                            aria-label={`${t("Show appointments for")} ${date.toLocaleDateString(localeFor(language), { weekday: "long", month: "long", day: "numeric", year: "numeric" })}`}
                             onClick={() => {
                               setSelectedDate(date)
                               setView("Day")
@@ -1114,7 +1126,7 @@ export default function App() {
                             key={key}
                           >
                             <span>
-                              {date.toLocaleDateString("en-US", {
+                              {date.toLocaleDateString(localeFor(language), {
                                 weekday: "short",
                               })}
                             </span>
@@ -1145,7 +1157,7 @@ export default function App() {
                                 ? "column today-column"
                                 : "column"
                             }
-                            aria-label={`Add appointment on ${date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}. Choose the time by clicking a slot.`}
+                            aria-label={`${t("Add appointment on")} ${date.toLocaleDateString(localeFor(language), { weekday: "long", month: "long", day: "numeric" })}. ${t("Choose the time by clicking a slot.")}`}
                             onClick={(event) => {
                               const bounds =
                                 event.currentTarget.getBoundingClientRect()
@@ -1179,7 +1191,7 @@ export default function App() {
                               }}
                             >
                               <span>
-                                {today.toLocaleTimeString("en-US", {
+                                {today.toLocaleTimeString(localeFor(language), {
                                   hour: "2-digit",
                                   minute: "2-digit",
                                 })}
@@ -1218,12 +1230,12 @@ export default function App() {
                         {visibleAppointments.length === 0 && (
                           <div className="empty-calendar">
                             <strong>
-                              No appointments{" "}
-                              {view === "Day" ? "on this day" : "this week"}
+                              {t("No appointments")}{" "}
+                              {t(view === "Day" ? "on this day" : "this week")}
                             </strong>
-                            <span>Add an appointment to get started.</span>
+                            <span>{t("Add an appointment to get started.")}</span>
                             <button onClick={() => openNewAppointment()}>
-                              Add appointment
+                              {t("Add appointment")}
                             </button>
                           </div>
                         )}
@@ -1251,12 +1263,12 @@ export default function App() {
           >
             <header>
               <div>
-                <h2 id="reminders-title">Appointment reminders</h2>
-                <p>Choose when to be notified before an appointment.</p>
+                <h2 id="reminders-title">{t("Appointment reminders")}</h2>
+                <p>{t("Choose when to be notified before an appointment.")}</p>
               </div>
               <button
                 type="button"
-                aria-label="Close"
+                aria-label={t("Close")}
                 onClick={() => setRemindersOpen(false)}
               >
                 ×
@@ -1264,7 +1276,7 @@ export default function App() {
             </header>
             {reminderAppointments.length === 0 ? (
               <p className="reminder-empty">
-                No upcoming appointments to remind you about.
+                {t("No upcoming appointments to remind you about.")}
               </p>
             ) : (
               <div className="reminder-list">
@@ -1275,7 +1287,7 @@ export default function App() {
                       <small>
                         {new Date(
                           `${appointment.date}T12:00:00`,
-                        ).toLocaleDateString("en-US", {
+                        ).toLocaleDateString(localeFor(language), {
                           month: "short",
                           day: "numeric",
                           year: "numeric",
@@ -1285,7 +1297,7 @@ export default function App() {
                       </small>
                     </span>
                     <select
-                      aria-label={`Reminder for ${appointment.title}`}
+                      aria-label={`${t("Reminder for")} ${appointment.title}`}
                       value={appointment.reminder ?? "none"}
                       onChange={(event) =>
                         updateAppointmentReminder(
@@ -1294,17 +1306,17 @@ export default function App() {
                         )
                       }
                     >
-                      <option value="none">No reminder</option>
-                      <option value="15">15 minutes before</option>
-                      <option value="30">30 minutes before</option>
-                      <option value="60">1 hour before</option>
-                      <option value="120">2 hours before</option>
-                      <option value="180">3 hours before</option>
-                      <option value="360">6 hours before</option>
-                      <option value="720">12 hours before</option>
-                      <option value="1440">1 day before</option>
-                      <option value="2880">2 days before</option>
-                      <option value="4320">3 days before</option>
+                      <option value="none">{t("No reminder")}</option>
+                      <option value="15">{t("15 minutes before")}</option>
+                      <option value="30">{t("30 minutes before")}</option>
+                      <option value="60">{t("1 hour before")}</option>
+                      <option value="120">{t("2 hours before")}</option>
+                      <option value="180">{t("3 hours before")}</option>
+                      <option value="360">{t("6 hours before")}</option>
+                      <option value="720">{t("12 hours before")}</option>
+                      <option value="1440">{t("1 day before")}</option>
+                      <option value="2880">{t("2 days before")}</option>
+                      <option value="4320">{t("3 days before")}</option>
                     </select>
                   </label>
                 ))}
@@ -1329,17 +1341,17 @@ export default function App() {
             <button
               className="modal-close"
               onClick={() => setProfileOpen(false)}
-              aria-label="Close"
+              aria-label={t("Close")}
             >
               ×
             </button>
             <span className="login-logo">
               <Icon name="calendar" size={22} />
             </span>
-            <p>YOUR PROFILE</p>
-            <h2 id="profile-title">Your name</h2>
+            <p>{t("YOUR PROFILE")}</p>
+            <h2 id="profile-title">{t("Your name")}</h2>
             <div className="login-subtitle">
-              Your name appears in your calendar greeting.
+              {t("Your name appears in your calendar greeting.")}
             </div>
             <form
               onSubmit={(event) => {
@@ -1348,15 +1360,15 @@ export default function App() {
                 const name = String(formData.get("name")).trim()
                 setProfileName(name)
                 setProfileOpen(false)
-                setNotice("Profile saved.")
+                setNotice(t("Profile saved."))
               }}
             >
               <label>
-                <span>Display name</span>
+                <span>{t("Display name")}</span>
                 <input
                   name="name"
                   type="text"
-                  placeholder="Your name"
+                  placeholder={t("Your name")}
                   defaultValue={profileName}
                   required
                   autoFocus
@@ -1364,11 +1376,11 @@ export default function App() {
                 />
               </label>
               <button className="login-submit" type="submit">
-                Save profile <Icon name="chevron-right" size={17} />
+                {t("Save profile")} <Icon name="chevron-right" size={17} />
               </button>
             </form>
             <small className="secure-copy">
-              Your profile is saved on this device.
+              {t("Your profile is saved on this device.")}
             </small>
           </section>
         </div>
@@ -1389,19 +1401,19 @@ export default function App() {
             <button
               className="modal-close"
               onClick={() => setAppointmentOpen(false)}
-              aria-label="Close"
+              aria-label={t("Close")}
             >
               ×
             </button>
             <span className="login-logo">
               <Icon name="calendar" size={22} />
             </span>
-            <p>YOUR CALENDAR</p>
+            <p>{t("YOUR CALENDAR")}</p>
             <h2 id="appointment-title">
-              {editingAppointment ? "Edit appointment" : "New appointment"}
+              {t(editingAppointment ? "Edit appointment" : "New appointment")}
             </h2>
             <div className="login-subtitle">
-              Add the details to place it on your calendar.
+              {t("Add the details to place it on your calendar.")}
             </div>
             <form
               onSubmit={(event) => {
@@ -1410,11 +1422,11 @@ export default function App() {
               }}
             >
               <label>
-                <span>Appointment</span>
+                <span>{t("Appointment")}</span>
                 <input
                   name="title"
                   type="text"
-                  placeholder="e.g. Consultation"
+                  placeholder={t("e.g. Consultation")}
                   defaultValue={
                     editingAppointment?.title ?? newAppointmentTitle
                   }
@@ -1424,11 +1436,11 @@ export default function App() {
                 />
               </label>
               <label>
-                <span>Client</span>
+                <span>{t("Client")}</span>
                 <input
                   name="client"
                   type="text"
-                  placeholder="Client name"
+                  placeholder={t("Client name")}
                   defaultValue={
                     editingAppointment?.client ?? newAppointmentClient
                   }
@@ -1437,7 +1449,7 @@ export default function App() {
               </label>
               <div className="appointment-fields">
                 <label>
-                  <span>Date</span>
+                  <span>{t("Date")}</span>
                   <input
                     name="date"
                     type="date"
@@ -1448,7 +1460,7 @@ export default function App() {
                   />
                 </label>
                 <label>
-                  <span>Time</span>
+                  <span>{t("Time")}</span>
                   <input
                     name="time"
                     type="time"
@@ -1463,31 +1475,31 @@ export default function App() {
               </div>
               <div className="appointment-fields">
                 <label>
-                  <span>Duration</span>
+                  <span>{t("Duration")}</span>
                   <select
                     name="duration"
                     defaultValue={editingAppointment?.duration ?? 60}
                   >
-                    <option value="30">30 minutes</option>
-                    <option value="60">1 hour</option>
-                    <option value="90">1 hour 30 minutes</option>
-                    <option value="120">2 hours</option>
+                    <option value="30">{t("30 minutes")}</option>
+                    <option value="60">{t("1 hour")}</option>
+                    <option value="90">{t("1 hour 30 minutes")}</option>
+                    <option value="120">{t("2 hours")}</option>
                   </select>
                 </label>
                 <label>
-                  <span>Category</span>
+                  <span>{t("Category")}</span>
                   <select
                     name="color"
                     defaultValue={editingAppointment?.color ?? "violet"}
                   >
-                    <option value="violet">Coaching</option>
-                    <option value="blue">Consultation</option>
-                    <option value="orange">Other</option>
+                    <option value="violet">{t("Coaching")}</option>
+                    <option value="blue">{t("Consultation")}</option>
+                    <option value="orange">{t("Other")}</option>
                   </select>
                 </label>
               </div>
               <button className="login-submit" type="submit">
-                {editingAppointment ? "Save changes" : "Add appointment"}
+                {t(editingAppointment ? "Save changes" : "Add appointment")}
                 <Icon name="chevron-right" size={17} />
               </button>
               {editingAppointment && (
@@ -1496,7 +1508,7 @@ export default function App() {
                   type="button"
                   onClick={deleteAppointment}
                 >
-                  Delete appointment
+                  {t("Delete appointment")}
                 </button>
               )}
             </form>

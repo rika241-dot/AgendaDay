@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { localeFor, translate } from "../i18n.js"
 
 const storageKey = "agendaday-services"
 
@@ -11,11 +12,6 @@ const currencies =
   typeof Intl.supportedValuesOf === "function"
     ? Intl.supportedValuesOf("currency")
     : fallbackCurrencies
-const currencyNames =
-  typeof Intl.DisplayNames === "function"
-    ? new Intl.DisplayNames(["en"], { type: "currency" })
-    : null
-
 const emptyService = {
   name: "",
   duration: "30",
@@ -58,20 +54,21 @@ function loadServices() {
   return []
 }
 
-function formatAppointmentDate(date) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "No date"
+function formatAppointmentDate(date, language) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date))
+    return translate("No date", language)
 
   const [year, month, day] = date.split("-").map(Number)
 
-  return new Date(year, month - 1, day).toLocaleDateString("en-US", {
+  return new Date(year, month - 1, day).toLocaleDateString(localeFor(language), {
     month: "short",
     day: "numeric",
     year: "numeric",
   })
 }
 
-function formatPrice(price, currency = "EUR") {
-  return new Intl.NumberFormat("en-US", {
+function formatPrice(price, currency = "EUR", language) {
+  return new Intl.NumberFormat(localeFor(language), {
     style: "currency",
     currency,
   }).format(price)
@@ -83,7 +80,13 @@ export default function ServicesView({
   onManageReminders = () => {},
   onAddAppointment = () => {},
   onEditAppointment = () => {},
+  language = "en",
 }) {
+  const t = (text) => translate(text, language)
+  const currencyNames =
+    typeof Intl.DisplayNames === "function"
+      ? new Intl.DisplayNames([localeFor(language)], { type: "currency" })
+      : null
   const [services, setServices] = useState(loadServices)
 
   const [isAdding, setIsAdding] = useState(false)
@@ -190,10 +193,10 @@ export default function ServicesView({
             className="reminder-trigger"
             onClick={onManageReminders}
           >
-            Reminders
+            {t("Reminders")}
           </button>
-          <h1>Services</h1>
-          <p>Manage your services, durations, and pricing.</p>
+          <h1>{t("Services")}</h1>
+          <p>{t("Manage your services, durations, and pricing.")}</p>
         </div>
         <button
           type="button"
@@ -209,7 +212,7 @@ export default function ServicesView({
             setIsAdding((current) => !current)
           }}
         >
-          {isAdding ? "Cancel" : "+ New service"}
+          {isAdding ? t("Cancel") : `+ ${t("New service")}`}
         </button>
       </header>
 
@@ -219,7 +222,7 @@ export default function ServicesView({
           onSubmit={handleAddService}
         >
           <label>
-            <span>Service name</span>
+            <span>{t("Service name")}</span>
             <input
               type="text"
               value={newService.name}
@@ -229,13 +232,13 @@ export default function ServicesView({
                   name: event.target.value,
                 }))
               }
-              placeholder="Service name"
+              placeholder={t("Service name")}
               maxLength={80}
               required
             />
           </label>
           <label>
-            <span>Duration</span>
+            <span>{t("Duration")}</span>
             <select
               value={newService.duration}
               onChange={(event) =>
@@ -245,16 +248,16 @@ export default function ServicesView({
                 }))
               }
             >
-              <option value="15">15 minutes</option>
-              <option value="30">30 minutes</option>
-              <option value="45">45 minutes</option>
-              <option value="60">60 minutes</option>
-              <option value="90">90 minutes</option>
-              <option value="120">2 hours</option>
+              <option value="15">{t("15 minutes")}</option>
+              <option value="30">{t("30 minutes")}</option>
+              <option value="45">{t("45 minutes")}</option>
+              <option value="60">{t("60 minutes")}</option>
+              <option value="90">{t("90 minutes")}</option>
+              <option value="120">{t("2 hours")}</option>
             </select>
           </label>
           <label>
-            <span>Price</span>
+            <span>{t("Price")}</span>
             <input
               type="number"
               min="0"
@@ -271,7 +274,7 @@ export default function ServicesView({
             />
           </label>
           <label>
-            <span>Currency</span>
+            <span>{t("Currency")}</span>
             <select
               value={newService.currency}
               onChange={(event) =>
@@ -289,7 +292,7 @@ export default function ServicesView({
             </select>
           </label>
           <label className="service-color-field">
-            <span>Color</span>
+            <span>{t("Color")}</span>
             <input
               type="color"
               value={newService.color}
@@ -302,14 +305,14 @@ export default function ServicesView({
             />
           </label>
           <button type="submit" className="management-primary">
-            Save service
+            {t("Save service")}
           </button>
         </form>
       )}
 
       {services.length === 0 ? (
         <div className="management-card management-empty">
-          No services configured yet. Add one to get started.
+          {t("No services configured yet. Add one to get started.")}
         </div>
       ) : (
         <div className="service-list">
@@ -341,8 +344,12 @@ export default function ServicesView({
                   <div className="service-copy">
                     <h2>{service.name}</h2>
                     <p>
-                      {service.duration} min ·{" "}
-                      {formatPrice(service.price, service.currency ?? "EUR")}
+                      {service.duration} {t("min")} ·{" "}
+                      {formatPrice(
+                        service.price,
+                        service.currency ?? "EUR",
+                        language,
+                      )}
                     </p>
                   </div>
                   <button
@@ -355,7 +362,7 @@ export default function ServicesView({
                     aria-pressed={service.active}
                     onClick={() => toggleService(service.id)}
                   >
-                    {service.active ? "Active" : "Inactive"}
+                    {t(service.active ? "Active" : "Inactive")}
                   </button>
                 </div>
                 <div className="service-actions">
@@ -364,27 +371,27 @@ export default function ServicesView({
                     className="management-primary"
                     onClick={() => onAddAppointment(service)}
                   >
-                    + Add appointment
+                    + {t("Add appointment")}
                   </button>
                   <button
                     type="button"
                     className="management-text-button"
                     onClick={() => editService(service)}
                   >
-                    Edit
+                    {t("Edit")}
                   </button>
                   <button
                     type="button"
                     className="management-danger-text"
                     onClick={() => deleteService(service.id)}
                   >
-                    Delete
+                    {t("Delete")}
                   </button>
                 </div>
                 <div className="service-appointments">
-                  <h3>Appointments</h3>
+                  <h3>{t("Appointments")}</h3>
                   {serviceAppointments.length === 0 ? (
-                    <p>No appointment dates recorded.</p>
+                    <p>{t("No appointment dates recorded.")}</p>
                   ) : (
                     serviceAppointments.map((appointment) => (
                       <div
@@ -392,14 +399,14 @@ export default function ServicesView({
                         key={appointment.id}
                       >
                         <div>
-                          <strong>{appointment.client || "No client"}</strong>
+                          <strong>{appointment.client || t("No client")}</strong>
                           <span>
-                            {formatAppointmentDate(appointment.date)} ·{" "}
+                            {formatAppointmentDate(appointment.date, language)} ·{" "}
                             {appointment.time}
                           </span>
                         </div>
                         <select
-                          aria-label={`Status for ${appointment.title}`}
+                          aria-label={`${t("Status for")} ${appointment.title}`}
                           value={appointment.status ?? "scheduled"}
                           onChange={(event) =>
                             setAppointments((current) =>
@@ -411,17 +418,17 @@ export default function ServicesView({
                             )
                           }
                         >
-                          <option value="scheduled">Scheduled</option>
-                          <option value="completed">Service rendered</option>
-                          <option value="postponed">Postponed</option>
-                          <option value="cancelled">Cancelled</option>
+                          <option value="scheduled">{t("Scheduled")}</option>
+                          <option value="completed">{t("Service rendered")}</option>
+                          <option value="postponed">{t("Postponed")}</option>
+                          <option value="cancelled">{t("Cancelled")}</option>
                         </select>
                         <button
                           type="button"
                           className="management-text-button"
                           onClick={() => onEditAppointment(appointment)}
                         >
-                          Edit
+                          {t("Edit")}
                         </button>
                         <button
                           type="button"
@@ -434,7 +441,7 @@ export default function ServicesView({
                             )
                           }
                         >
-                          Delete
+                          {t("Delete")}
                         </button>
                       </div>
                     ))

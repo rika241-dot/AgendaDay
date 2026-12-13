@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 
 import "../CycleTracking.css"
+import { localeFor, translate } from "../i18n.js"
 
 const settingsKey = "agendaday-cycle-settings"
 
@@ -227,10 +228,10 @@ function addDays(date, amount) {
   return result
 }
 
-function formatDate(date) {
+function formatDate(date, language) {
   const [year, month, day] = date.split("-").map(Number)
 
-  return new Date(year, month - 1, day).toLocaleDateString("en-US", {
+  return new Date(year, month - 1, day).toLocaleDateString(localeFor(language), {
     month: "short",
 
     day: "numeric",
@@ -239,7 +240,8 @@ function formatDate(date) {
   })
 }
 
-export default function CycleTrackingView() {
+export default function CycleTrackingView({ language = "en" }) {
+  const t = (text) => translate(text, language)
   const today = new Date()
 
   today.setHours(0, 0, 0, 0)
@@ -301,9 +303,9 @@ export default function CycleTrackingView() {
     } catch (error) {
       console.error("Could not save cycle settings to local storage.", error)
 
-      setNotice("Could not save cycle settings on this device.")
+      setNotice(t("Could not save cycle settings on this device."))
     }
-  }, [settings])
+  }, [settings, language])
 
   useEffect(() => {
     try {
@@ -311,9 +313,9 @@ export default function CycleTrackingView() {
     } catch (error) {
       console.error("Could not save period history to local storage.", error)
 
-      setNotice("Could not save period history on this device.")
+      setNotice(t("Could not save period history on this device."))
     }
-  }, [periodStarts])
+  }, [periodStarts, language])
 
   useEffect(() => {
     try {
@@ -321,9 +323,9 @@ export default function CycleTrackingView() {
     } catch (error) {
       console.error("Could not save cycle logs to local storage.", error)
 
-      setNotice("Could not save cycle logs on this device.")
+      setNotice(t("Could not save cycle logs on this device."))
     }
-  }, [logs])
+  }, [logs, language])
 
   useEffect(() => {
     if (!notice) return
@@ -530,7 +532,7 @@ export default function CycleTrackingView() {
 
     if (previousStart && lastPeriodStart <= previousStart) {
       setNotice(
-        "The latest period date must follow the previous recorded date.",
+        t("The latest period date must follow the previous recorded date."),
       )
       return
     }
@@ -554,7 +556,7 @@ export default function CycleTrackingView() {
     event.preventDefault()
 
     if (!settings) {
-      setPeriodError("Set up your cycle before recording a period.")
+      setPeriodError(t("Set up your cycle before recording a period."))
       return
     }
 
@@ -565,13 +567,13 @@ export default function CycleTrackingView() {
       !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
       startDate > localDateKey(today)
     ) {
-      setPeriodError("Choose a valid period start date, no later than today.")
+      setPeriodError(t("Choose a valid period start date, no later than today."))
       return
     }
 
     if (startDate <= latestStart) {
       setPeriodError(
-        "The new period must start after the last recorded period.",
+        t("The new period must start after the last recorded period."),
       )
       return
     }
@@ -586,7 +588,7 @@ export default function CycleTrackingView() {
     setSelectedDate(startDate)
     setIsPeriodDialogOpen(false)
     setPeriodError("")
-    setNotice("Period recorded. Your previous cycle recap is updated.")
+    setNotice(t("Period recorded. Your previous cycle recap is updated."))
   }
 
   function saveLog(event) {
@@ -624,7 +626,7 @@ export default function CycleTrackingView() {
         : current.filter((log) => log.date !== selectedDate),
     )
 
-    setNotice(hasContent ? "Daily log saved." : "Daily log cleared.")
+    setNotice(t(hasContent ? "Daily log saved." : "Daily log cleared."))
   }
 
   function deleteLog(date) {
@@ -653,9 +655,9 @@ export default function CycleTrackingView() {
     <section className="management-page cycle-tracking-page">
       <header className="management-heading cycle-tracking-heading">
         <div>
-          <span className="cycle-kicker">PERSONAL TRACKING</span>
-          <h1>My cycle</h1>
-          <p>Understand your rhythm and record how you feel.</p>
+          <span className="cycle-kicker">{t("PERSONAL TRACKING")}</span>
+          <h1>{t("My cycle")}</h1>
+          <p>{t("Understand your rhythm and record how you feel.")}</p>
         </div>
         <div className="cycle-heading-actions">
           {settings && (
@@ -668,7 +670,7 @@ export default function CycleTrackingView() {
                 setIsPeriodDialogOpen(true)
               }}
             >
-              + Log period
+              + {t("Log period")}
             </button>
           )}
           <button
@@ -676,7 +678,7 @@ export default function CycleTrackingView() {
             className="management-secondary"
             onClick={() => setIsSettingsOpen(true)}
           >
-            {settings ? "Update cycle settings" : "Set up your cycle"}
+            {t(settings ? "Update cycle settings" : "Set up your cycle")}
           </button>
         </div>
       </header>
@@ -699,18 +701,20 @@ export default function CycleTrackingView() {
               </span>
             )}
             <div className="ring-day">
-              <small>DAY</small>
+              <small>{t("DAY")}</small>
               <strong>{settings ? cycleDay : "—"}</strong>
-              <span>of {settings ? predictionCycleLength : "—"}</span>
+              <span>
+                {t("of")} {settings ? predictionCycleLength : "—"}
+              </span>
             </div>
           </div>
           <div className="phase-copy">
-            <span className="phase-pill">{phase}</span>
-            <h2>Your cycle, your data</h2>
+            <span className="phase-pill">{t(phase)}</span>
+            <h2>{t("Your cycle, your data")}</h2>
             <p>
               {settings
-                ? "Estimates use the dates and average lengths you enter. Cycle timing can vary from month to month."
-                : "Set up your cycle to see your estimated phases. Predictions can vary from month to month."}
+                ? t("Estimates use the dates and average lengths you enter. Cycle timing can vary from month to month.")
+                : t("Set up your cycle to see your estimated phases. Predictions can vary from month to month.")}
             </p>
             <div className="phase-progress">
               <span style={{ width: `${cycleProgress}%` }} />
@@ -718,34 +722,34 @@ export default function CycleTrackingView() {
             <div
               className="phase-labels"
               role="list"
-              aria-label="Cycle phase legend"
+              aria-label={t("Cycle phase legend")}
             >
               <span role="listitem">
                 <i className="phase-key phase-key-period" aria-hidden="true" />
-                Period
+                {t("Period")}
               </span>
               <span role="listitem">
                 <i
                   className="phase-key phase-key-follicular"
                   aria-hidden="true"
                 />
-                Follicular
+                {t("Follicular")}
               </span>
               <span role="listitem">
                 <i
                   className="phase-key phase-key-ovulation"
                   aria-hidden="true"
                 />
-                Ovulation
+                {t("Ovulation")}
               </span>
               <span role="listitem">
                 <i className="phase-key phase-key-luteal" aria-hidden="true" />
-                Luteal
+                {t("Luteal")}
               </span>
               {settings && (
                 <span className="ovulation-key" role="listitem">
                   <i className="phase-key phase-key-egg" aria-hidden="true" />
-                  Estimated ovulation
+                  {t("Estimated ovulation")}
                 </span>
               )}
             </div>
@@ -758,11 +762,11 @@ export default function CycleTrackingView() {
               ♥
             </span>
             <div>
-              <small>NEXT PERIOD</small>
+              <small>{t("NEXT PERIOD")}</small>
               <strong>
                 {nextPeriodDate
-                  ? `In ${predictionCycleLength - ((cycleDay - 1) % predictionCycleLength)} days`
-                  : "Not set"}
+                  ? `${t("In")} ${predictionCycleLength - ((cycleDay - 1) % predictionCycleLength)} ${t("days")}`
+                  : t("Not set")}
               </strong>
             </div>
           </div>
@@ -772,68 +776,68 @@ export default function CycleTrackingView() {
               <span>
                 {nextPeriodDate
 
-                  .toLocaleDateString("en-US", { month: "short" })
+                  .toLocaleDateString(localeFor(language), { month: "short" })
 
                   .toUpperCase()}
                 <br />
                 {nextPeriodDate
 
-                  .toLocaleDateString("en-US", { weekday: "long" })
+                  .toLocaleDateString(localeFor(language), { weekday: "long" })
 
                   .toUpperCase()}
               </span>
             </div>
           )}
-          <p>Estimate only, based on your configured cycle.</p>
-          <div className="accuracy">Your data stays on this device</div>
+          <p>{t("Estimate only, based on your configured cycle.")}</p>
+          <div className="accuracy">{t("Your data stays on this device")}</div>
         </article>
       </section>
 
       <section className="management-card cycle-history-card">
         <header className="cycle-history-header">
           <div>
-            <h2>Cycle history</h2>
-            <p>Completed cycles and estimated fertile windows.</p>
+            <h2>{t("Cycle history")}</h2>
+            <p>{t("Completed cycles and estimated fertile windows.")}</p>
           </div>
-          <span>{completedCycles.length} completed</span>
+          <span>{completedCycles.length} {t("completed")}</span>
         </header>
         {latestCompletedCycle ? (
           <>
             <div className="cycle-latest-summary">
               <article>
-                <span>Previous cycle length</span>
-                <strong>{latestCompletedCycle.length} days</strong>
+                <span>{t("Previous cycle length")}</span>
+                <strong>{latestCompletedCycle.length} {t("days")}</strong>
                 <small>
-                  {formatDate(latestCompletedCycle.startDate)} –{" "}
-                  {formatDate(latestCycleLastDay)}
+                  {formatDate(latestCompletedCycle.startDate, language)} –{" "}
+                  {formatDate(latestCycleLastDay, language)}
                 </small>
               </article>
               <article>
-                <span>Estimated fertile window</span>
+                <span>{t("Estimated fertile window")}</span>
                 <strong>
-                  {formatDate(latestCompletedCycle.fertileStart)} –{" "}
-                  {formatDate(latestCompletedCycle.fertileEnd)}
+                  {formatDate(latestCompletedCycle.fertileStart, language)} –{" "}
+                  {formatDate(latestCompletedCycle.fertileEnd, language)}
                 </strong>
-                <small>Estimated from the previous cycle length.</small>
+                <small>{t("Estimated from the previous cycle length.")}</small>
               </article>
             </div>
             {completedCycles.length > 1 && (
               <div className="cycle-history-list">
                 <div className="cycle-history-row cycle-history-labels">
-                  <span>Period started</span>
-                  <span>Cycle length</span>
-                  <span>Fertile window (estimated)</span>
+                  <span>{t("Period started")}</span>
+                  <span>{t("Cycle length")}</span>
+                  <span>{t("Fertile window (estimated)")}</span>
                 </div>
                 {completedCycles
                   .slice(-5)
                   .reverse()
                   .map((cycle) => (
                     <div className="cycle-history-row" key={cycle.startDate}>
-                      <span>{formatDate(cycle.startDate)}</span>
-                      <strong>{cycle.length} days</strong>
+                      <span>{formatDate(cycle.startDate, language)}</span>
+                      <strong>{cycle.length} {t("days")}</strong>
                       <span>
-                        {formatDate(cycle.fertileStart)} –{" "}
-                        {formatDate(cycle.fertileEnd)}
+                        {formatDate(cycle.fertileStart, language)} –{" "}
+                        {formatDate(cycle.fertileEnd, language)}
                       </span>
                     </div>
                   ))}
@@ -842,8 +846,7 @@ export default function CycleTrackingView() {
           </>
         ) : (
           <p className="cycle-history-empty">
-            Record your next period to see the completed cycle length and its
-            estimated fertile window.
+            {t("Record your next period to see the completed cycle length and its estimated fertile window.")}
           </p>
         )}
       </section>
@@ -852,7 +855,7 @@ export default function CycleTrackingView() {
         <article className="management-card cycle-calendar-card">
           <header className="cycle-calendar-header">
             <h2>
-              {currentMonth.toLocaleDateString("en-US", {
+              {currentMonth.toLocaleDateString(localeFor(language), {
                 month: "long",
                 year: "numeric",
               })}
@@ -860,19 +863,19 @@ export default function CycleTrackingView() {
             <div>
               <button
                 type="button"
-                aria-label="Previous month"
+                aria-label={t("Previous month")}
                 onClick={prevMonth}
               >
                 ‹
               </button>
-              <button type="button" aria-label="Next month" onClick={nextMonth}>
+              <button type="button" aria-label={t("Next month")} onClick={nextMonth}>
                 ›
               </button>
             </div>
           </header>
           <div className="cycle-calendar-weekdays">
             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
-              <span key={day}>{day}</span>
+              <span key={day}>{t(day)}</span>
             ))}
           </div>
           <div className="cycle-calendar-days">
@@ -907,10 +910,10 @@ export default function CycleTrackingView() {
 
                     .join(" ")}
                   aria-pressed={selectedDate === dateString}
-                  aria-label={`${date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}${
-                    hasLog ? ", log recorded" : ""
-                  }${dayLog?.intimacy ? ", intimacy recorded" : ""}${
-                    dayStatus ? `, ${dayStatus}` : ""
+                  aria-label={`${date.toLocaleDateString(localeFor(language), { month: "long", day: "numeric", year: "numeric" })}${
+                    hasLog ? `, ${t("log recorded")}` : ""
+                  }${dayLog?.intimacy ? `, ${t("intimacy recorded")}` : ""}${
+                    dayStatus ? `, ${t(dayStatus)}` : ""
                   }`}
                   onClick={() => setSelectedDate(dateString)}
                 >
@@ -932,15 +935,15 @@ export default function CycleTrackingView() {
           <div className="cycle-calendar-legend">
             <span>
               <i className="cycle-legend-period" />
-              Period estimate
+              {t("Period estimate")}
             </span>
             <span>
               <i className="cycle-legend-fertile" />
-              Fertile window estimate
+              {t("Fertile window estimate")}
             </span>
             <span>
               <i className="cycle-legend-log" />
-              Daily log
+              {t("Daily log")}
             </span>
           </div>
         </article>
@@ -948,8 +951,8 @@ export default function CycleTrackingView() {
         <article className="management-card cycle-checkin-card">
           <header className="cycle-checkin-header">
             <div>
-              <h2>Daily check-in</h2>
-              <p>{formatDate(selectedDate)}</p>
+              <h2>{t("Daily check-in")}</h2>
+              <p>{formatDate(selectedDate, language)}</p>
             </div>
             {selectedLog && (
               <button
@@ -957,13 +960,13 @@ export default function CycleTrackingView() {
                 className="management-danger-text"
                 onClick={() => deleteLog(selectedDate)}
               >
-                Delete log
+                {t("Delete log")}
               </button>
             )}
           </header>
           <form onSubmit={saveLog}>
             <fieldset className="cycle-field-group">
-              <legend>How is your mood?</legend>
+              <legend>{t("How is your mood?")}</legend>
               <div className="cycle-choice-list">
                 {moods.map((mood) => (
                   <button
@@ -980,13 +983,13 @@ export default function CycleTrackingView() {
                     <span className="cycle-choice-sticker" aria-hidden="true">
                       {mood.icon}
                     </span>
-                    {mood.label}
+                    {t(mood.label)}
                   </button>
                 ))}
               </div>
             </fieldset>
             <fieldset className="cycle-field-group">
-              <legend>Energy</legend>
+              <legend>{t("Energy")}</legend>
               <div className="cycle-choice-list">
                 {energyLevels.map((level) => (
                   <button
@@ -1003,13 +1006,13 @@ export default function CycleTrackingView() {
                     <span className="cycle-choice-sticker" aria-hidden="true">
                       {level.icon}
                     </span>
-                    {level.label}
+                    {t(level.label)}
                   </button>
                 ))}
               </div>
             </fieldset>
             <fieldset className="cycle-field-group">
-              <legend>Symptoms or changes</legend>
+              <legend>{t("Symptoms or changes")}</legend>
               <div className="cycle-choice-list">
                 {symptoms.map((symptom) => (
                   <button
@@ -1024,13 +1027,13 @@ export default function CycleTrackingView() {
                     <span className="cycle-choice-sticker" aria-hidden="true">
                       {symptom.icon}
                     </span>
-                    {symptom.label}
+                    {t(symptom.label)}
                   </button>
                 ))}
               </div>
             </fieldset>
             <fieldset className="cycle-field-group">
-              <legend>Intimacy (optional)</legend>
+              <legend>{t("Intimacy (optional)")}</legend>
               <div className="cycle-choice-list">
                 {["Protected", "Unprotected"].map((type) => (
                   <button
@@ -1052,13 +1055,13 @@ export default function CycleTrackingView() {
                     >
                       <IntimacyIcon isProtected={type === "Protected"} />
                     </span>
-                    {type}
+                    {t(type)}
                   </button>
                 ))}
               </div>
               {intimacyType && (
                 <div className="cycle-orgasm">
-                  <span>Orgasm?</span>
+                  <span>{t("Orgasm?")}</span>
                   {[
                     ["Yes", true],
                     ["No", false],
@@ -1070,24 +1073,24 @@ export default function CycleTrackingView() {
                       aria-pressed={hadOrgasm === value}
                       onClick={() => setHadOrgasm(value)}
                     >
-                      {label}
+                      {t(label)}
                     </button>
                   ))}
                 </div>
               )}
             </fieldset>
             <label className="cycle-note-field">
-              <span>Daily note</span>
+              <span>{t("Daily note")}</span>
               <textarea
                 rows="3"
                 maxLength={1000}
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder="Add a private note about your day…"
+                placeholder={t("Add a private note about your day…")}
               />
             </label>
             <button type="submit" className="management-primary cycle-save-log">
-              Save daily log
+              {t("Save daily log")}
             </button>
           </form>
         </article>
@@ -1096,25 +1099,24 @@ export default function CycleTrackingView() {
       <section className="management-card cycle-trends-card">
         <header className="cycle-trends-header">
           <div>
-            <h2>Your trends</h2>
+            <h2>{t("Your trends")}</h2>
             <p>
-              Select a saved day to review or edit its check-in. Trends update
-              from your saved logs.
+              {t("Select a saved day to review or edit its check-in. Trends update from your saved logs.")}
             </p>
           </div>
           <div className="cycle-trend-pills">
             <span>
-              <strong>{logs.length}</strong> logged days
+              <strong>{logs.length}</strong> {t("logged days")}
             </span>
             <span>
-              <strong>{mostLoggedSymptom?.[0] ?? "—"}</strong> most logged
-              symptom
+              <strong>{mostLoggedSymptom?.[0] ? t(mostLoggedSymptom[0]) : "—"}</strong>{" "}
+              {t("most logged symptom")}
             </span>
           </div>
         </header>
         {recentLogs.length === 0 ? (
           <p className="cycle-empty">
-            Save a daily check-in to start seeing your trends.
+            {t("Save a daily check-in to start seeing your trends.")}
           </p>
         ) : (
           <div className="cycle-log-list">
@@ -1125,7 +1127,7 @@ export default function CycleTrackingView() {
                   selectedDate === log.date ? " selected" : ""
                 }`}
                 key={log.id}
-                aria-label={`Edit daily check-in for ${formatDate(log.date)}`}
+                aria-label={`${t("Edit daily check-in for")} ${formatDate(log.date, language)}`}
                 aria-pressed={selectedDate === log.date}
                 onClick={() => {
                   setSelectedDate(log.date)
@@ -1135,11 +1137,11 @@ export default function CycleTrackingView() {
                   setCurrentMonth(new Date(logYear, logMonth - 1, 1))
                 }}
               >
-                <strong>{formatDate(log.date)}</strong>
-                <span>{log.mood || "Mood not recorded"}</span>
-                <span>{log.symptoms.join(", ") || "No symptoms recorded"}</span>
+                <strong>{formatDate(log.date, language)}</strong>
+                <span>{log.mood ? t(log.mood) : t("Mood not recorded")}</span>
+                <span>{log.symptoms.length ? log.symptoms.map(t).join(", ") : t("No symptoms recorded")}</span>
                 {log.note && (
-                  <span className="cycle-log-note">Daily note: {log.note}</span>
+                  <span className="cycle-log-note">{t("Daily note:")} {log.note}</span>
                 )}
               </button>
             ))}
@@ -1149,11 +1151,10 @@ export default function CycleTrackingView() {
 
       {settings && nextPeriodDate && (
         <section className="cycle-privacy-note">
-          <strong>Estimate only</strong>
+          <strong>{t("Estimate only")}</strong>
           <span>
-            Fertile window estimate: {formatDate(localDateKey(fertileStart))} –{" "}
-            {formatDate(localDateKey(fertileEnd))}. Cycle predictions are not
-            contraception or medical advice.
+            {t("Fertile window estimate:")} {formatDate(localDateKey(fertileStart), language)} –{" "}
+            {formatDate(localDateKey(fertileEnd), language)}. {t("Cycle predictions are not contraception or medical advice.")}
           </span>
         </section>
       )}
@@ -1173,13 +1174,13 @@ export default function CycleTrackingView() {
           >
             <header>
               <div>
-                <span className="cycle-kicker">PERSONAL TRACKING</span>
-                <h2 id="cycle-settings-title">Cycle settings</h2>
-                <p>Predictions are estimates and can vary.</p>
+                <span className="cycle-kicker">{t("PERSONAL TRACKING")}</span>
+                <h2 id="cycle-settings-title">{t("Cycle settings")}</h2>
+                <p>{t("Predictions are estimates and can vary.")}</p>
               </div>
               <button
                 type="button"
-                aria-label="Close"
+                aria-label={t("Close")}
                 onClick={() => setIsSettingsOpen(false)}
               >
                 ×
@@ -1187,7 +1188,7 @@ export default function CycleTrackingView() {
             </header>
             <form onSubmit={saveSettings}>
               <label>
-                <span>First day of your last period</span>
+                <span>{t("First day of your last period")}</span>
                 <input
                   name="lastPeriodStart"
                   type="date"
@@ -1198,7 +1199,7 @@ export default function CycleTrackingView() {
               </label>
               <div className="cycle-settings-fields">
                 <label>
-                  <span>Average cycle length (days)</span>
+                  <span>{t("Average cycle length (days)")}</span>
                   <input
                     name="cycleLength"
                     type="number"
@@ -1209,7 +1210,7 @@ export default function CycleTrackingView() {
                   />
                 </label>
                 <label>
-                  <span>Period length (days)</span>
+                  <span>{t("Period length (days)")}</span>
                   <input
                     name="periodLength"
                     type="number"
@@ -1225,14 +1226,14 @@ export default function CycleTrackingView() {
                 browser.
               </p>
               <button type="submit" className="management-primary">
-                Save settings
+                {t("Save settings")}
               </button>
               <button
                 type="button"
                 className="management-secondary"
                 onClick={() => setIsSettingsOpen(false)}
               >
-                Skip for now
+                {t("Skip for now")}
               </button>
             </form>
           </section>
@@ -1254,13 +1255,13 @@ export default function CycleTrackingView() {
           >
             <header>
               <div>
-                <span className="cycle-kicker">CYCLE TRACKING</span>
-                <h2 id="new-period-title">Log a new period</h2>
-                <p>Choose the first day of your period.</p>
+                <span className="cycle-kicker">{t("Cycle Tracking")}</span>
+                <h2 id="new-period-title">{t("Log a new period")}</h2>
+                <p>{t("Choose the first day of your period.")}</p>
               </div>
               <button
                 type="button"
-                aria-label="Close"
+                aria-label={t("Close")}
                 onClick={() => setIsPeriodDialogOpen(false)}
               >
                 ×
@@ -1268,7 +1269,7 @@ export default function CycleTrackingView() {
             </header>
             <form onSubmit={savePeriod}>
               <label>
-                <span>Period start date</span>
+                <span>{t("Period start date")}</span>
                 <input
                   type="date"
                   value={periodStartInput}

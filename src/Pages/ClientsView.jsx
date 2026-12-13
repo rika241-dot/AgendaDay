@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
+import { localeFor, translate } from "../i18n.js"
 
 const storageKey = "agendaday-clients"
 
@@ -35,12 +36,13 @@ function loadClients() {
   return []
 }
 
-function formatAppointmentDate(date) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "None"
+function formatAppointmentDate(date, language) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date))
+    return translate("None", language)
 
   const [year, month, day] = date.split("-").map(Number)
 
-  return new Date(year, month - 1, day).toLocaleDateString("en-US", {
+  return new Date(year, month - 1, day).toLocaleDateString(localeFor(language), {
     month: "short",
 
     day: "numeric",
@@ -55,7 +57,9 @@ export default function ClientsView({
   onManageReminders = () => {},
   onAddAppointment = () => {},
   onEditAppointment = () => {},
+  language = "en",
 }) {
+  const t = (text) => translate(text, language)
   const [searchTerm, setSearchTerm] = useState("")
 
   const [selectedClient, setSelectedClient] = useState(null)
@@ -112,11 +116,11 @@ export default function ClientsView({
         visits: clientAppointments.length,
 
         nextAppointment: nextAppointment
-          ? `${formatAppointmentDate(nextAppointment.date)} · ${nextAppointment.time}`
-          : "None",
+          ? `${formatAppointmentDate(nextAppointment.date, language)} · ${nextAppointment.time}`
+          : t("None"),
       }
     })
-  }, [appointments, clients])
+  }, [appointments, clients, language])
 
   const filteredClients = clientsWithAppointments.filter((client) => {
     const query = searchTerm.trim().toLowerCase()
@@ -255,11 +259,11 @@ export default function ClientsView({
             className="reminder-trigger"
             onClick={onManageReminders}
           >
-            Reminders
+            {t("Reminders")}
           </button>
-          <h1>Clients</h1>
+          <h1>{t("Clients")}</h1>
           <p>
-            {clients.length} registered client{clients.length === 1 ? "" : "s"}.
+            {clients.length} {t(clients.length === 1 ? "registered client" : "registered clients")}.
           </p>
         </div>
         <button
@@ -271,16 +275,16 @@ export default function ClientsView({
             setIsAddModalOpen(true)
           }}
         >
-          + New client
+          + {t("New client")}
         </button>
       </header>
 
       <div className="client-toolbar">
         <label className="client-search">
-          <span className="visually-hidden">Search clients</span>
+          <span className="visually-hidden">{t("Search clients")}</span>
           <input
             type="search"
-            placeholder="Search by name, phone, or email"
+            placeholder={t("Search by name, phone, or email")}
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
           />
@@ -291,18 +295,18 @@ export default function ClientsView({
         {filteredClients.length === 0 ? (
           <p className="management-empty">
             {searchTerm
-              ? "No clients match your search."
-              : "No clients registered yet."}
+              ? t("No clients match your search.")
+              : t("No clients registered yet.")}
           </p>
         ) : (
           <table className="client-table">
             <thead>
               <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Contact</th>
-                <th scope="col">Visits</th>
-                <th scope="col">Next appointment</th>
-                <th scope="col">Details</th>
+                <th scope="col">{t("Name")}</th>
+                <th scope="col">{t("Contact")}</th>
+                <th scope="col">{t("Visits")}</th>
+                <th scope="col">{t("Next appointment")}</th>
+                <th scope="col">{t("Details")}</th>
               </tr>
             </thead>
             <tbody>
@@ -321,7 +325,7 @@ export default function ClientsView({
                       className="management-text-button"
                       onClick={() => setSelectedClient(client)}
                     >
-                      View
+                      {t("View")}
                     </button>
                   </td>
                 </tr>
@@ -349,11 +353,11 @@ export default function ClientsView({
           >
             <header>
               <h2 id="new-client-title">
-                {editingClientId ? "Edit client" : "New client"}
+                {t(editingClientId ? "Edit client" : "New client")}
               </h2>
               <button
                 type="button"
-                aria-label="Close"
+                aria-label={t("Close")}
                 onClick={() => {
                   setIsAddModalOpen(false)
                   setEditingClientId(null)
@@ -364,7 +368,7 @@ export default function ClientsView({
             </header>
             <form className="client-form" onSubmit={handleCreateClient}>
               <label>
-                <span>Full name</span>
+                <span>{t("Full name")}</span>
                 <input
                   type="text"
                   autoFocus
@@ -380,7 +384,7 @@ export default function ClientsView({
                 />
               </label>
               <label>
-                <span>Phone</span>
+                <span>{t("Phone")}</span>
                 <input
                   type="tel"
                   value={newClient.phone}
@@ -393,7 +397,7 @@ export default function ClientsView({
                 />
               </label>
               <label>
-                <span>Email</span>
+                <span>{t("Email")}</span>
                 <input
                   type="email"
                   value={newClient.email}
@@ -406,7 +410,7 @@ export default function ClientsView({
                 />
               </label>
               <label>
-                <span>Private notes</span>
+                <span>{t("Private notes")}</span>
                 <textarea
                   rows="3"
                   value={newClient.notes}
@@ -427,10 +431,10 @@ export default function ClientsView({
                     setEditingClientId(null)
                   }}
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button type="submit" className="management-primary">
-                  {editingClientId ? "Save changes" : "Save client"}
+                  {t(editingClientId ? "Save changes" : "Save client")}
                 </button>
               </footer>
             </form>
@@ -455,7 +459,7 @@ export default function ClientsView({
               <h2 id="client-details-title">{selectedClient.name}</h2>
               <button
                 type="button"
-                aria-label="Close"
+                aria-label={t("Close")}
                 onClick={() => setSelectedClient(null)}
               >
                 ×
@@ -463,39 +467,39 @@ export default function ClientsView({
             </header>
             <dl className="client-details">
               <div>
-                <dt>Phone</dt>
+                <dt>{t("Phone")}</dt>
                 <dd>{selectedClient.phone || "—"}</dd>
               </div>
               <div>
-                <dt>Email</dt>
+                <dt>{t("Email")}</dt>
                 <dd>{selectedClient.email || "—"}</dd>
               </div>
               <div>
-                <dt>Total appointments</dt>
+                <dt>{t("Total appointments")}</dt>
                 <dd>{selectedClient.visits}</dd>
               </div>
               <div>
-                <dt>Next appointment</dt>
+                <dt>{t("Next appointment")}</dt>
                 <dd>{selectedClient.nextAppointment}</dd>
               </div>
               <div>
-                <dt>Private notes</dt>
-                <dd>{selectedClient.notes || "No notes."}</dd>
+                <dt>{t("Private notes")}</dt>
+                <dd>{selectedClient.notes || t("No notes.")}</dd>
               </div>
             </dl>
             <div className="client-appointments">
               <div className="client-appointments-heading">
-                <h3>Appointments</h3>
+                <h3>{t("Appointments")}</h3>
                 <button
                   type="button"
                   className="management-text-button"
                   onClick={addClientAppointment}
                 >
-                  + Add appointment
+                  + {t("Add appointment")}
                 </button>
               </div>
               {selectedAppointments.length === 0 ? (
-                <p className="client-appointment-empty">No appointments recorded.</p>
+                <p className="client-appointment-empty">{t("No appointments recorded.")}</p>
               ) : (
                 selectedAppointments.map((appointment) => (
                   <article
@@ -505,11 +509,11 @@ export default function ClientsView({
                     <div>
                       <strong>{appointment.title}</strong>
                       <span>
-                        {formatAppointmentDate(appointment.date)} · {appointment.time}
+                        {formatAppointmentDate(appointment.date, language)} · {appointment.time}
                       </span>
                     </div>
                     <select
-                      aria-label={`Status for ${appointment.title}`}
+                      aria-label={`${t("Status for")} ${appointment.title}`}
                       value={appointment.status ?? "scheduled"}
                       onChange={(event) =>
                         updateAppointmentStatus(
@@ -518,17 +522,17 @@ export default function ClientsView({
                         )
                       }
                     >
-                      <option value="scheduled">Scheduled</option>
-                      <option value="completed">Service rendered</option>
-                      <option value="postponed">Postponed</option>
-                      <option value="cancelled">Cancelled</option>
+                      <option value="scheduled">{t("Scheduled")}</option>
+                      <option value="completed">{t("Service rendered")}</option>
+                      <option value="postponed">{t("Postponed")}</option>
+                      <option value="cancelled">{t("Cancelled")}</option>
                     </select>
                     <button
                       type="button"
                       className="management-text-button"
                       onClick={() => editClientAppointment(appointment)}
                     >
-                      Edit
+                      {t("Edit")}
                     </button>
                     <button
                       type="button"
@@ -541,7 +545,7 @@ export default function ClientsView({
                         )
                       }}
                     >
-                      Delete
+                      {t("Delete")}
                     </button>
                   </article>
                 ))
@@ -553,21 +557,21 @@ export default function ClientsView({
                 className="management-secondary"
                 onClick={() => openEditClient(selectedClient)}
               >
-                Edit client
+                {t("Edit client")}
               </button>
               <button
                 type="button"
                 className="management-danger"
                 onClick={() => deleteClient(selectedClient)}
               >
-                Delete client
+                {t("Delete client")}
               </button>
               <button
                 type="button"
                 className="management-secondary"
                 onClick={() => setSelectedClient(null)}
               >
-                Close
+                {t("Close")}
               </button>
             </footer>
           </section>

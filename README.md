@@ -2,7 +2,7 @@
 
 AgendaDay is a small web app for planning appointments and keeping track of clients. It also includes service management, statistics, and menstrual cycle tracking.
 
-The app's interface is in English.
+The interface is available in English, French, Spanish, Portuguese, German, Arabic, Chinese, Hindi, Finnish, and Danish. Choose a language in Settings; the selection is saved in the current browser.
 
 ## What you can do
 
@@ -11,7 +11,7 @@ The app's interface is in English.
 - **Clients:** Save contact details and private notes. See a client's appointments.
 - **Services:** Save services with their duration and price.
 - **Statistics:** See appointment counts, booked time, and other summaries.
-- **Settings:** Change your display name and default calendar view, choose from six full app themes, and select any accent color from the spectrum or custom color picker.
+- **Settings:** Choose the application language, change your display name and default calendar view, choose from six full app themes, and select any accent color from the spectrum or custom color picker.
 - **Cycle tracking:** Record periods and daily notes. The cycle and fertile-window dates are estimates, not medical advice.
 
 ## Before you start

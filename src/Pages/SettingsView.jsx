@@ -1,3 +1,5 @@
+import { translate } from "../i18n.js"
+
 export const themeOptions = [
   { id: "light", label: "Soft light" },
   { id: "dark", label: "Midnight" },
@@ -82,16 +84,20 @@ function hexToHue(hex) {
   return Math.round((hue * 60 + 360) % 360)
 }
 
-function getNotificationStatus(permission) {
-  if (permission === "granted") return "Notifications are enabled."
+function getNotificationStatus(permission, language) {
+  if (permission === "granted")
+    return translate("Notifications are enabled.", language)
 
   if (permission === "denied")
-    return "Notifications are blocked in your browser settings."
+    return translate(
+      "Notifications are blocked in your browser settings.",
+      language,
+    )
 
   if (permission === "unsupported")
-    return "Your browser does not support notifications."
+    return translate("Your browser does not support notifications.", language)
 
-  return "Notifications have not been enabled."
+  return translate("Notifications have not been enabled.", language)
 }
 
 export default function SettingsView({
@@ -121,23 +127,25 @@ export default function SettingsView({
 
   onManageReminders,
 }) {
+  const t = (text) => translate(text, language)
+
   return (
     <section className="management-page settings-page">
       <header className="management-heading">
         <div>
-          <h1>Settings</h1>
-          <p>Personalize your AgendaDay experience.</p>
+          <h1>{t("Settings")}</h1>
+          <p>{t("Personalize your AgendaDay experience.")}</p>
         </div>
       </header>
 
       <div className="settings-grid">
         <section className="management-card settings-card">
           <div className="settings-card-heading">
-            <h2>Language</h2>
-            <p>Choose your preferred language for AgendaDay.</p>
+            <h2>{t("Language")}</h2>
+            <p>{t("Choose your preferred language for AgendaDay.")}</p>
           </div>
           <label className="settings-field">
-            <span>Application language</span>
+            <span>{t("Application language")}</span>
             <select
               value={language}
               onChange={(event) => onLanguageChange(event.target.value)}
@@ -150,55 +158,55 @@ export default function SettingsView({
             </select>
           </label>
           <small className="settings-help">
-            Your choice is saved automatically on this device.
+            {t("Your choice is saved automatically on this device.")}
           </small>
         </section>
 
         <section className="management-card settings-card">
           <div className="settings-card-heading">
-            <h2>Profile</h2>
-            <p>Choose the name shown in your calendar greeting.</p>
+            <h2>{t("Profile")}</h2>
+            <p>{t("Choose the name shown in your calendar greeting.")}</p>
           </div>
           <label className="settings-field">
-            <span>Display name</span>
+            <span>{t("Display name")}</span>
             <input
               type="text"
               value={profileName}
               onChange={(event) => onProfileNameChange(event.target.value)}
-              placeholder="Your name"
+              placeholder={t("Your name")}
               maxLength={60}
             />
           </label>
           <small className="settings-help">
-            Saved automatically on this device.
+            {t("Saved automatically on this device.")}
           </small>
         </section>
 
         <section className="management-card settings-card">
           <div className="settings-card-heading">
-            <h2>Calendar</h2>
-            <p>Choose the view shown when you open the calendar.</p>
+            <h2>{t("Calendar")}</h2>
+            <p>{t("Choose the view shown when you open the calendar.")}</p>
           </div>
           <label className="settings-field">
-            <span>Default calendar view</span>
+            <span>{t("Default calendar view")}</span>
             <select
               value={calendarView}
               onChange={(event) => onCalendarViewChange(event.target.value)}
             >
-              <option value="Day">Day</option>
-              <option value="Week">Week</option>
-              <option value="Month">Month</option>
+              <option value="Day">{t("Day")}</option>
+              <option value="Week">{t("Week")}</option>
+              <option value="Month">{t("Month")}</option>
             </select>
           </label>
         </section>
 
         <section className="management-card settings-card">
           <div className="settings-card-heading">
-            <h2>Appearance</h2>
-            <p>Pick a full color theme, then choose your own accent color.</p>
+            <h2>{t("Appearance")}</h2>
+            <p>{t("Pick a full color theme, then choose your own accent color.")}</p>
           </div>
           <fieldset className="settings-choice-group">
-            <legend>Theme</legend>
+            <legend>{t("Theme")}</legend>
             <div className="settings-theme-options">
               {themeOptions.map((option) => (
                 <button
@@ -216,13 +224,13 @@ export default function SettingsView({
                     className={`settings-theme-preview ${option.id}`}
                     aria-hidden="true"
                   />
-                  <span>{option.label}</span>
+                  <span>{t(option.label)}</span>
                 </button>
               ))}
             </div>
           </fieldset>
           <fieldset className="settings-choice-group">
-            <legend>Accent color</legend>
+            <legend>{t("Accent color")}</legend>
             <div className="settings-color-options">
               {accentColors.map((color) => (
                 <button
@@ -233,9 +241,9 @@ export default function SettingsView({
                       ? "settings-color-option selected"
                       : "settings-color-option"
                   }
-                  aria-label={`${color.label} accent color`}
+                  aria-label={`${t(color.label)} ${t("Accent color")}`}
                   aria-pressed={accentColor.toLowerCase() === color.value}
-                  title={color.label}
+                  title={t(color.label)}
                   onClick={() => onAccentColorChange(color.value)}
                 >
                   <span
@@ -243,12 +251,12 @@ export default function SettingsView({
                     style={{ backgroundColor: color.value }}
                     aria-hidden="true"
                   />
-                  <span>{color.label}</span>
+                  <span>{t(color.label)}</span>
                 </button>
               ))}
             </div>
             <label className="settings-spectrum">
-              <span>Color spectrum</span>
+              <span>{t("Color spectrum")}</span>
               <input
                 className="settings-hue-slider"
                 type="range"
@@ -259,11 +267,11 @@ export default function SettingsView({
                 onChange={(event) =>
                   onAccentColorChange(hueToHex(Number(event.target.value)))
                 }
-                aria-label="Choose an accent color from the full color spectrum"
+                aria-label={t("Choose an accent color from the full color spectrum")}
               />
             </label>
             <label className="settings-custom-color">
-              <span>Custom color</span>
+              <span>{t("Custom color")}</span>
               <input
                 type="color"
                 value={accentColor}
@@ -276,8 +284,8 @@ export default function SettingsView({
 
         <section className="management-card settings-card">
           <div className="settings-card-heading">
-            <h2>Reminders</h2>
-            <p>{getNotificationStatus(notificationPermission)}</p>
+            <h2>{t("Reminders")}</h2>
+            <p>{getNotificationStatus(notificationPermission, language)}</p>
           </div>
           <div className="settings-actions">
             <button
@@ -290,30 +298,28 @@ export default function SettingsView({
               }
             >
               {notificationPermission === "granted"
-                ? "Notifications enabled"
-                : "Enable notifications"}
+                ? t("Notifications enabled")
+                : t("Enable notifications")}
             </button>
             <button
               type="button"
               className="management-text-button"
               onClick={onManageReminders}
             >
-              Manage appointment reminders
+              {t("Manage appointment reminders")}
             </button>
           </div>
         </section>
 
         <section className="management-card settings-card settings-data-card">
           <div className="settings-card-heading">
-            <h2>Your data</h2>
+            <h2>{t("Your data")}</h2>
             <p>
-              Your information is saved in this browser on this device. It is
-              not synced to an online account.
+              {t("Your information is saved in this browser on this device. It is not synced to an online account.")}
             </p>
           </div>
           <p className="settings-help">
-            Clearing this website&apos;s browser data may permanently remove
-            your appointments, clients, services, and cycle-tracking records.
+            {t("Clearing this website's browser data may permanently remove your appointments, clients, services, and cycle-tracking records.")}
           </p>
         </section>
       </div>

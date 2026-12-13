@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { localeFor, translate } from "../i18n.js"
 
 function parseDate(date) {
   const [year, month, day] = date.split("-").map(Number)
@@ -6,17 +7,23 @@ function parseDate(date) {
   return new Date(year, month - 1, day)
 }
 
-function formatBookedTime(minutes) {
+function formatBookedTime(minutes, language) {
   const hours = Math.floor(minutes / 60)
 
   const remainingMinutes = minutes % 60
 
-  if (!hours) return `${remainingMinutes} min`
+  const hourLabel = translate("h", language)
+  const minuteLabel = translate("min", language)
 
-  return remainingMinutes ? `${hours} h ${remainingMinutes} min` : `${hours} h`
+  if (!hours) return `${remainingMinutes} ${minuteLabel}`
+
+  return remainingMinutes
+    ? `${hours} ${hourLabel} ${remainingMinutes} ${minuteLabel}`
+    : `${hours} ${hourLabel}`
 }
 
-export default function StatsView({ appointments = [] }) {
+export default function StatsView({ appointments = [], language = "en" }) {
+  const t = (text) => translate(text, language)
   const [period, setPeriod] = useState("month")
 
   const stats = useMemo(() => {
@@ -40,14 +47,14 @@ export default function StatsView({ appointments = [] }) {
     const buckets =
       period === "year"
         ? Array.from({ length: 12 }, (_, index) => ({
-            label: new Date(year, index, 1).toLocaleDateString("en-US", {
+            label: new Date(year, index, 1).toLocaleDateString(localeFor(language), {
               month: "short",
             }),
 
             appointments: 0,
           }))
         : Array.from({ length: 5 }, (_, index) => ({
-            label: `Week ${index + 1}`,
+            label: `${t("Week")} ${index + 1}`,
 
             appointments: 0,
           }))
@@ -120,39 +127,42 @@ export default function StatsView({ appointments = [] }) {
 
       serviceBreakdown,
     }
-  }, [appointments, period])
+  }, [appointments, period, language])
 
   const kpis = [
-    { label: "Appointments", value: stats.appointmentsCount },
+    { label: t("Appointments"), value: stats.appointmentsCount },
 
-    { label: "Booked time", value: formatBookedTime(stats.bookedMinutes) },
+    {
+      label: t("Booked time"),
+      value: formatBookedTime(stats.bookedMinutes, language),
+    },
 
-    { label: "Clients", value: stats.clientCount },
+    { label: t("Clients"), value: stats.clientCount },
 
-    { label: "Appointment types", value: stats.typeCount },
+    { label: t("Appointment types"), value: stats.typeCount },
 
-    { label: "Service rendered", value: stats.statusCounts.completed },
+    { label: t("Service rendered"), value: stats.statusCounts.completed },
 
-    { label: "Postponed", value: stats.statusCounts.postponed },
+    { label: t("Postponed"), value: stats.statusCounts.postponed },
 
-    { label: "Cancelled", value: stats.statusCounts.cancelled },
+    { label: t("Cancelled"), value: stats.statusCounts.cancelled },
   ]
 
   return (
     <section className="management-page stats-page">
       <header className="management-heading">
         <div>
-          <h1>Statistics</h1>
-          <p>Track your schedule activity and growth.</p>
+          <h1>{t("Statistics")}</h1>
+          <p>{t("Track your schedule activity and growth.")}</p>
         </div>
-        <div className="period-tabs" aria-label="Statistics period">
+        <div className="period-tabs" aria-label={t("Statistics period")}>
           <button
             type="button"
             className={period === "month" ? "active" : ""}
             aria-pressed={period === "month"}
             onClick={() => setPeriod("month")}
           >
-            This month
+            {t("This month")}
           </button>
           <button
             type="button"
@@ -160,7 +170,7 @@ export default function StatsView({ appointments = [] }) {
             aria-pressed={period === "year"}
             onClick={() => setPeriod("year")}
           >
-            This year
+            {t("This year")}
           </button>
         </div>
       </header>
@@ -178,11 +188,11 @@ export default function StatsView({ appointments = [] }) {
         <article className="management-card stats-chart">
           <h2>
             {period === "year"
-              ? "Appointments per month"
-              : "Appointments per week"}
+              ? t("Appointments per month")
+              : t("Appointments per week")}
           </h2>
           {stats.appointmentsCount === 0 ? (
-            <p className="management-empty">No appointments for this period.</p>
+            <p className="management-empty">{t("No appointments for this period.")}</p>
           ) : (
             <div className="stats-bars">
               {stats.weeklyData.map((item) => (
@@ -202,10 +212,10 @@ export default function StatsView({ appointments = [] }) {
         </article>
 
         <article className="management-card stats-chart">
-          <h2>Appointments by type</h2>
+          <h2>{t("Appointments by type")}</h2>
           {stats.serviceBreakdown.length === 0 ? (
             <p className="management-empty">
-              No appointment types for this period.
+              {t("No appointment types for this period.")}
             </p>
           ) : (
             <div className="stats-breakdown">
@@ -215,7 +225,7 @@ export default function StatsView({ appointments = [] }) {
                     <strong>{item.name}</strong>
                     <span>
                       {item.count}{" "}
-                      {item.count === 1 ? "appointment" : "appointments"} (
+                      {t(item.count === 1 ? "appointment" : "appointments")} (
                       {item.percent}%)
                     </span>
                   </div>
