@@ -60,6 +60,8 @@ Open the address printed in the terminal. The default port is `8443`.
 
 The app saves appointments, clients, services, profile details, and cycle-tracking data in your browser's `localStorage`. This is storage on your current browser and device. The app has no server or REST API, so your data is not shared or synced with another device. Clearing this browser's site data may delete it.
 
+On a fresh browser, AgendaDay starts with six fictional appointments, six sample clients, and four sample services so the hosted app is ready to demonstrate. These records are saved in that browser's local storage; changes made in one browser are not shared with another.
+
 Cycle-tracking notes and client information can be sensitive. Be careful when using the app on a shared device.
 
 ## Project files

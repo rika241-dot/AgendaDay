@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { localeFor, translate } from "../i18n.js"
+import { getDemoServices } from "../demoData.js"
 
 const storageKey = "agendaday-services"
 
@@ -24,7 +25,7 @@ function loadServices() {
   try {
     const stored = localStorage.getItem(storageKey)
 
-    if (!stored) return []
+    if (!stored) return getDemoServices()
 
     const services = JSON.parse(stored)
 

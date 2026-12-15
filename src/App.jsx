@@ -8,6 +8,7 @@ import SettingsView, {
   themeOptions,
 } from "./Pages/SettingsView.jsx"
 import StatsView from "./Pages/StatsView.jsx"
+import { getDemoAppointments } from "./demoData.js"
 import { localeFor, translate } from "./i18n.js"
 
 const paths = {
@@ -447,7 +448,7 @@ export default function App() {
   const [appointments, setAppointments] = useState(() =>
     loadStoredValue(
       "agendaday-appointments",
-      [],
+      getDemoAppointments(),
       (value) => Array.isArray(value) && value.every(isAppointment),
     ),
   )
