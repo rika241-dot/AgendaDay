@@ -7,6 +7,8 @@ const settingsKey = "agendaday-cycle-settings"
 
 const periodsKey = "agendaday-cycle-periods"
 
+const periodEndsKey = "agendaday-cycle-ends"
+
 const logsKey = "agendaday-cycle-logs"
 
 const legacySymptomsKey = "agendaday-cycle-symptoms"
@@ -144,6 +146,21 @@ function isPeriodStarts(value) {
   )
 }
 
+function isPeriodEndDates(value) {
+  return (
+    value &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    Object.entries(value).every(
+      ([startDate, endDate]) =>
+        /^\d{4}-\d{2}-\d{2}$/.test(startDate) &&
+        typeof endDate === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(endDate) &&
+        endDate >= startDate,
+    )
+  )
+}
+
 function isCycleLog(value) {
   return (
     value &&
@@ -263,15 +280,29 @@ export default function CycleTrackingView({ language = "en" }) {
     return [...new Set(starts)].sort()
   })
 
+  const [periodEndDates, setPeriodEndDates] = useState(() =>
+    readStoredValue(periodEndsKey, {}, isPeriodEndDates),
+  )
+
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
 
   const [isPeriodDialogOpen, setIsPeriodDialogOpen] = useState(false)
+
+  const [isPeriodHistoryOpen, setIsPeriodHistoryOpen] = useState(false)
 
   const [periodStartInput, setPeriodStartInput] = useState(() =>
     localDateKey(today),
   )
 
   const [periodError, setPeriodError] = useState("")
+
+  const [editingPeriodDate, setEditingPeriodDate] = useState("")
+
+  const [periodDateInput, setPeriodDateInput] = useState("")
+
+  const [periodHistoryError, setPeriodHistoryError] = useState("")
+
+  const [periodToDelete, setPeriodToDelete] = useState("")
 
   const [currentMonth, setCurrentMonth] = useState(
     () => new Date(today.getFullYear(), today.getMonth(), 1),
@@ -316,6 +347,16 @@ export default function CycleTrackingView({ language = "en" }) {
       setNotice(t("Could not save period history on this device."))
     }
   }, [periodStarts, language])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(periodEndsKey, JSON.stringify(periodEndDates))
+    } catch (error) {
+      console.error("Could not save period end dates to local storage.", error)
+
+      setNotice(t("Could not save period history on this device."))
+    }
+  }, [periodEndDates, language])
 
   useEffect(() => {
     try {
@@ -411,11 +452,32 @@ export default function CycleTrackingView({ language = "en" }) {
 
   const cycleDay = settings ? cycleDayForDate(localDateKey(today)) : 0
 
+  const latestPeriodStart = periodStarts.at(-1) ?? settings?.lastPeriodStart
+  const elapsedSinceLatestStart = settings
+    ? Math.max(0, daysBetween(latestPeriodStart, localDateKey(today)))
+    : 0
+  const currentCycleStart = settings
+    ? localDateKey(
+        addDays(
+          dateFromKey(latestPeriodStart),
+          Math.floor(elapsedSinceLatestStart / predictionCycleLength) *
+            predictionCycleLength,
+        ),
+      )
+    : ""
+  const currentPeriodEndDate = periodEndDates[currentCycleStart]
+  const isCurrentPeriodWindow =
+    settings && cycleDay <= settings.periodLength
+  const isCurrentPeriodEnded =
+    isCurrentPeriodWindow && Boolean(currentPeriodEndDate)
+  const isCurrentPeriodOngoing =
+    isCurrentPeriodWindow && !isCurrentPeriodEnded
+
   const ovulationDay = settings ? Math.max(1, predictionCycleLength - 14) : 0
 
   const phase = !settings
     ? "Not configured"
-    : cycleDay <= settings.periodLength
+    : isCurrentPeriodOngoing
       ? "Menstrual phase"
       : cycleDay < ovulationDay
         ? "Follicular phase"
@@ -499,7 +561,13 @@ export default function CycleTrackingView({ language = "en" }) {
     const cycleNumber = nextStart ? 0 : Math.floor(elapsed / cycleLength)
     const cycleDay = nextStart ? elapsed : elapsed % cycleLength
 
-    if (cycleDay < settings.periodLength) return "period"
+    const periodEndDate = periodEndDates[cycleStart]
+    if (
+      cycleDay < settings.periodLength &&
+      (!periodEndDate || dateKey <= periodEndDate)
+    ) {
+      return "period"
+    }
 
     const currentCycleStart = nextStart
       ? dateFromKey(cycleStart)
@@ -545,6 +613,14 @@ export default function CycleTrackingView({ language = "en" }) {
       periodLength: Number(values.get("periodLength")),
     })
 
+    const previousLatestStart = periodStarts.at(-1) ?? settings?.lastPeriodStart
+    if (previousLatestStart !== lastPeriodStart) {
+      setPeriodEndDates((current) => {
+        const { [previousLatestStart]: _removedEndDate, ...remaining } = current
+        return remaining
+      })
+    }
+
     setPeriodStarts((current) =>
       [...current.slice(0, -1), lastPeriodStart].sort(),
     )
@@ -579,6 +655,10 @@ export default function CycleTrackingView({ language = "en" }) {
     }
 
     setPeriodStarts((current) => [...new Set([...current, startDate])].sort())
+    setPeriodEndDates((current) => {
+      const { [latestStart]: _previousEndDate, ...remaining } = current
+      return remaining
+    })
     setSettings((current) =>
       current ? { ...current, lastPeriodStart: startDate } : current,
     )
@@ -589,6 +669,109 @@ export default function CycleTrackingView({ language = "en" }) {
     setIsPeriodDialogOpen(false)
     setPeriodError("")
     setNotice(t("Period recorded. Your previous cycle recap is updated."))
+  }
+
+  function editPeriodDate(startDate) {
+    setEditingPeriodDate(startDate)
+    setPeriodDateInput(startDate)
+    setPeriodHistoryError("")
+    setPeriodToDelete("")
+  }
+
+  function saveEditedPeriod(event) {
+    event.preventDefault()
+
+    const startDate = periodDateInput
+    const periodIndex = periodStarts.indexOf(editingPeriodDate)
+
+    if (
+      periodIndex < 0 ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
+      startDate > localDateKey(today)
+    ) {
+      setPeriodHistoryError(
+        t("Choose a valid period date no later than today."),
+      )
+      return
+    }
+
+    const previousStart = periodStarts[periodIndex - 1]
+    const nextStart = periodStarts[periodIndex + 1]
+
+    if (
+      (previousStart && startDate <= previousStart) ||
+      (nextStart && startDate >= nextStart)
+    ) {
+      setPeriodHistoryError(
+        t("The date must stay between the adjacent periods."),
+      )
+      return
+    }
+
+    const updatedStarts = periodStarts
+      .map((date) => (date === editingPeriodDate ? startDate : date))
+      .sort()
+
+    setPeriodStarts(updatedStarts)
+    setPeriodEndDates((current) => {
+      const endDate = current[editingPeriodDate]
+      if (!endDate) return current
+
+      const { [editingPeriodDate]: _previousEndDate, ...remaining } = current
+      if (endDate >= startDate) remaining[startDate] = endDate
+      return remaining
+    })
+    setSettings((current) =>
+      current
+        ? { ...current, lastPeriodStart: updatedStarts.at(-1) }
+        : current,
+    )
+
+    if (selectedDate === editingPeriodDate) setSelectedDate(startDate)
+
+    const [startYear, startMonth] = startDate.split("-").map(Number)
+    setCurrentMonth(new Date(startYear, startMonth - 1, 1))
+    setEditingPeriodDate("")
+    setPeriodHistoryError("")
+    setNotice(t("Period date updated."))
+  }
+
+  function deletePeriodStart(startDate) {
+    const updatedStarts = periodStarts.filter((date) => date !== startDate)
+
+    setPeriodStarts(updatedStarts)
+    setPeriodEndDates((current) => {
+      const { [startDate]: _removedEndDate, ...remaining } = current
+      return remaining
+    })
+    setSettings((current) =>
+      current
+        ? { ...current, lastPeriodStart: updatedStarts.at(-1) }
+        : current,
+    )
+    setPeriodToDelete("")
+    setPeriodHistoryError("")
+    setNotice(t("Period removed."))
+  }
+
+  function markPeriodEnded() {
+    if (!currentCycleStart || !isCurrentPeriodOngoing) return
+
+    setPeriodEndDates((current) => ({
+      ...current,
+      [currentCycleStart]: localDateKey(today),
+    }))
+    setNotice(t("Period marked as ended. Your cycle phase is updated."))
+  }
+
+  function reopenPeriod() {
+    if (!currentCycleStart || !isCurrentPeriodEnded) return
+
+    setPeriodEndDates((current) => {
+      const { [currentCycleStart]: _removedEndDate, ...remaining } = current
+      return remaining
+    })
+    setNotice(t("Period marked as ongoing."))
   }
 
   function saveLog(event) {
@@ -710,6 +893,30 @@ export default function CycleTrackingView({ language = "en" }) {
           </div>
           <div className="phase-copy">
             <span className="phase-pill">{t(phase)}</span>
+            {settings && (isCurrentPeriodOngoing || isCurrentPeriodEnded) && (
+              <div className="cycle-period-status">
+                {isCurrentPeriodOngoing ? (
+                  <button
+                    type="button"
+                    className="management-secondary"
+                    onClick={markPeriodEnded}
+                  >
+                    {t("Mark period as ended")}
+                  </button>
+                ) : (
+                  <>
+                    <span>{t("Period ended")}</span>
+                    <button
+                      type="button"
+                      className="management-secondary"
+                      onClick={reopenPeriod}
+                    >
+                      {t("Mark period as ongoing")}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
             <h2>{t("Your cycle, your data")}</h2>
             <p>
               {settings
@@ -799,7 +1006,23 @@ export default function CycleTrackingView({ language = "en" }) {
             <h2>{t("Cycle history")}</h2>
             <p>{t("Completed cycles and estimated fertile windows.")}</p>
           </div>
-          <span>{completedCycles.length} {t("completed")}</span>
+          <div className="cycle-history-header-actions">
+            <span>{completedCycles.length} {t("completed")}</span>
+            {settings && (
+              <button
+                type="button"
+                className="management-secondary"
+                onClick={() => {
+                  setEditingPeriodDate("")
+                  setPeriodToDelete("")
+                  setPeriodHistoryError("")
+                  setIsPeriodHistoryOpen(true)
+                }}
+              >
+                {t("Manage periods")}
+              </button>
+            )}
+          </div>
         </header>
         {latestCompletedCycle ? (
           <>
@@ -1236,6 +1459,138 @@ export default function CycleTrackingView({ language = "en" }) {
                 {t("Skip for now")}
               </button>
             </form>
+          </section>
+        </div>
+      )}
+
+      {isPeriodHistoryOpen && (
+        <div
+          className="cycle-settings-overlay"
+          role="presentation"
+          onMouseDown={() => setIsPeriodHistoryOpen(false)}
+        >
+          <section
+            className="cycle-settings-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="period-history-title"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <header>
+              <div>
+                <span className="cycle-kicker">{t("Cycle Tracking")}</span>
+                <h2 id="period-history-title">
+                  {t("Manage your period history")}
+                </h2>
+                <p>
+                  {t("Correct or remove a period recorded by mistake.")}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label={t("Close")}
+                onClick={() => setIsPeriodHistoryOpen(false)}
+              >
+                ×
+              </button>
+            </header>
+            <div className="cycle-period-history-list">
+              {[...periodStarts].reverse().map((startDate) => (
+                <article className="cycle-period-history-entry" key={startDate}>
+                  <div>
+                    <strong>{formatDate(startDate, language)}</strong>
+                    {startDate === settings?.lastPeriodStart && (
+                      <small>{t("Most recent")}</small>
+                    )}
+                  </div>
+                  {editingPeriodDate === startDate ? (
+                    <form
+                      className="cycle-period-edit-form"
+                      onSubmit={saveEditedPeriod}
+                    >
+                      <label className="cycle-note-field">
+                        <span>{t("Period start date")}</span>
+                        <input
+                          type="date"
+                          value={periodDateInput}
+                          max={localDateKey(today)}
+                          onChange={(event) =>
+                            setPeriodDateInput(event.target.value)
+                          }
+                          required
+                        />
+                      </label>
+                      {periodHistoryError && (
+                        <p className="cycle-form-error" role="alert">
+                          {periodHistoryError}
+                        </p>
+                      )}
+                      <div className="cycle-period-history-actions">
+                        <button
+                          type="submit"
+                          className="management-primary"
+                        >
+                          {t("Save date")}
+                        </button>
+                        <button
+                          type="button"
+                          className="management-secondary"
+                          onClick={() => {
+                            setEditingPeriodDate("")
+                            setPeriodHistoryError("")
+                          }}
+                        >
+                          {t("Cancel")}
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="cycle-period-history-actions">
+                      <button
+                        type="button"
+                        className="management-secondary"
+                        onClick={() => editPeriodDate(startDate)}
+                      >
+                        {t("Edit date")}
+                      </button>
+                      {periodStarts.length > 1 && (
+                        <button
+                          type="button"
+                          className="management-danger"
+                          onClick={() => {
+                            setPeriodToDelete(startDate)
+                            setPeriodHistoryError("")
+                          }}
+                        >
+                          {t("Remove")}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {periodToDelete === startDate && (
+                    <div className="cycle-period-delete-confirmation">
+                      <p>{t("Remove this period from your history?")}</p>
+                      <div className="cycle-period-history-actions">
+                        <button
+                          type="button"
+                          className="management-danger"
+                          onClick={() => deletePeriodStart(startDate)}
+                        >
+                          {t("Confirm removal")}
+                        </button>
+                        <button
+                          type="button"
+                          className="management-secondary"
+                          onClick={() => setPeriodToDelete("")}
+                        >
+                          {t("Cancel")}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
           </section>
         </div>
       )}
