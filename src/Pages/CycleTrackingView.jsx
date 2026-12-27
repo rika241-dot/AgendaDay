@@ -866,6 +866,23 @@ export default function CycleTrackingView({ language = "en" }) {
         </div>
       </header>
 
+      {settings && nextPeriodDate && (
+        <section
+          className="cycle-fertility-estimate"
+          aria-label={t("Fertile window estimate:")}
+        >
+          <strong>{t("Fertile window estimate:")}</strong>
+          <span>
+            {formatDate(localDateKey(fertileStart), language)} –{" "}
+            {formatDate(localDateKey(fertileEnd), language)}
+          </span>
+          <small>
+            {t("Estimate only")}.{" "}
+            {t("Cycle predictions are not contraception or medical advice.")}
+          </small>
+        </section>
+      )}
+
       <section className="cycle-overview">
         <article className="cycle-orbit-card">
           <div className="cycle-ring" style={cycleRingStyle}>
@@ -1371,16 +1388,6 @@ export default function CycleTrackingView({ language = "en" }) {
           </div>
         )}
       </section>
-
-      {settings && nextPeriodDate && (
-        <section className="cycle-privacy-note">
-          <strong>{t("Estimate only")}</strong>
-          <span>
-            {t("Fertile window estimate:")} {formatDate(localDateKey(fertileStart), language)} –{" "}
-            {formatDate(localDateKey(fertileEnd), language)}. {t("Cycle predictions are not contraception or medical advice.")}
-          </span>
-        </section>
-      )}
 
       {isSettingsOpen && (
         <div
